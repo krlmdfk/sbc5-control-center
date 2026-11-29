@@ -64,14 +64,16 @@ def patch(text: str) -> str:
         text,
         '  local last_actuator_direction="none" reversal_hold=0 reversal_guard_cycles=2 reversal_guard_step=1 requested_before_actuator=0 reversal_limit=0\n',
         '  local last_actuator_direction="none" reversal_hold=0 reversal_guard_cycles=2 reversal_guard_step=1 requested_before_actuator=0 reversal_limit=0\n'
-        '  local steady_bias=0 steady_since=-1 steady_last_step=-1 steady_last_tick=-1 steady_now=0 effective_trim=0 steady_reason=init steady_elapsed=0 steady_log_tick=-1\n',
+        '  local steady_bias=0 steady_since=-1 steady_last_step=-1 steady_last_tick=-1 steady_now=0 effective_trim=0 steady_reason=init steady_elapsed=0 steady_log_tick=-1\n'
+        '  local shadow_history="" shadow_last=-1 shadow_target=-1 shadow_prev_ok=0 shadow_ok=0 shadow_window=0 shadow_good=0 shadow_ready=false shadow_masked=false shadow_kept="" shadow_segment="" shadow_start=0 shadow_end=0 shadow_flag=0 shadow_cutoff=0 shadow_dt=0\n',
         "steady bias lifecycle variables",
     )
     text = replace_once(
         text,
         '      last_actuator_direction="none"; reversal_hold=0\n',
         '      last_actuator_direction="none"; reversal_hold=0\n'
-        '      steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1\n',
+        '      steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1\n'
+        '      shadow_history=""; shadow_last=-1; shadow_target=-1; shadow_prev_ok=0\n',
         "steady bias ownership reset",
     )
     text = replace_once(
@@ -133,12 +135,61 @@ def patch(text: str) -> str:
       [ "$effective_trim" -gt "$adaptive_trim_limit" ] && effective_trim="$adaptive_trim_limit"
       action="${action}_steady_bias_${effective_trim}"
     fi
+    # 3.3.6: shadow-only, time-weighted 180 s rolling qualification.
+    # This block never writes desired, effective_trim, adaptive_trim or AI state.
+    # Account for the previous sample over its elapsed interval, without
+    # crediting gaps or mixing targets. Poor-quality samples count as failures.
+    shadow_window=0; shadow_good=0; shadow_ok=0
+    shadow_ready=false; shadow_masked=false
+    if [ "$COOLING_CONTROL_MODE" != "automatic" ] || [ "$reentry_cycle" = "true" ] ||
+       [ "$action" = "safety_max" ]; then
+      shadow_history=""; shadow_last=-1; shadow_target=-1; shadow_prev_ok=0
+    else
+      if [ "$shadow_last" -lt 0 ] || [ "$steady_now" -lt "$shadow_last" ] ||
+         [ $((steady_now - shadow_last)) -gt $((2 * ADAPTIVE_PWM_INTERVAL_SECONDS + 5)) ] ||
+         [ "$shadow_target" -ne "$target_milli" ]; then
+        shadow_history=""; shadow_last=-1; shadow_prev_ok=0
+      fi
+      if [ "$shadow_last" -ge 0 ] && [ "$steady_now" -gt "$shadow_last" ]; then
+        shadow_history="$shadow_history $shadow_last:$steady_now:$shadow_prev_ok"
+      fi
+      shadow_cutoff=$((steady_now - 180))
+      shadow_kept=""
+      for shadow_segment in $shadow_history; do
+        IFS=: read -r shadow_start shadow_end shadow_flag <<< "$shadow_segment"
+        if [ "$shadow_end" -gt "$shadow_cutoff" ]; then
+          [ "$shadow_start" -lt "$shadow_cutoff" ] && shadow_start="$shadow_cutoff"
+          shadow_dt=$((shadow_end - shadow_start))
+          shadow_window=$((shadow_window + shadow_dt))
+          shadow_good=$((shadow_good + shadow_dt * shadow_flag))
+          shadow_kept="$shadow_kept $shadow_start:$shadow_end:$shadow_flag"
+        fi
+      done
+      shadow_history="$shadow_kept"
+      if [ "$thermal_signal_quality" = "good" ] &&
+         [ "$error" -ge 800 ] && [ "$error" -lt 2000 ] &&
+         [ "$temp_milli" -ge $((target_milli + 800)) ] &&
+         [ "$thermal_trend_fused_milli" -ge -400 ] &&
+         [ "$thermal_trend_fused_milli" -le 400 ]; then
+        shadow_ok=1
+      fi
+      if [ "$shadow_window" -ge 180 ] && [ "$shadow_good" -ge 126 ] &&
+         [ "$shadow_ok" -eq 1 ]; then
+        shadow_ready=true
+      fi
+      if [ "$adaptive_trim_limit" -le 0 ] ||
+         [ "$effective_trim" -ge 4 ] ||
+         [ "$effective_trim" -ge "$adaptive_trim_limit" ]; then
+        shadow_masked=true
+      fi
+      shadow_last="$steady_now"; shadow_target="$target_milli"; shadow_prev_ok="$shadow_ok"
+    fi
     # 3.3.5: observe qualification even if PWM is unchanged or normal trim masks the floor.
     steady_elapsed=0
     [ "$steady_since" -ge 0 ] && steady_elapsed=$((steady_now - steady_since))
     if [ "$steady_log_tick" -lt 0 ] || [ "$steady_now" -lt "$steady_log_tick" ] ||
        [ $((steady_now - steady_log_tick)) -ge 60 ]; then
-      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}."
+      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked}."
       steady_log_tick="$steady_now"
     fi
     if [ "$action" = "safety_max" ]; then
