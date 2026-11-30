@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.6 — 2026-11-30
+
+### English
+
+#### Changed
+
+- Usprawniona kwalifikacja stanu ustalonego i diagnostyka nasycenia Adaptive Trim.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Usprawniona kwalifikacja stanu ustalonego i diagnostyka nasycenia Adaptive Trim.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.5 — 2026-11-28
 
 ### English

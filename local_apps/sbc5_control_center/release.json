@@ -1,14 +1,14 @@
 {
-  "version": "3.3.5",
-  "release_date": "2026-11-28",
+  "version": "3.3.6",
+  "release_date": "2026-11-30",
   "restart_required": "home_assistant",
-  "summary": "Improved thermal diagnostics and smoother PWM recovery after critical cooling.",
-  "package_version": "3.3.5",
-  "card_ui_version": "3.3.5",
+  "summary": "Usprawniona kwalifikacja stanu ustalonego i diagnostyka nasycenia Adaptive Trim.",
+  "package_version": "3.3.6",
+  "card_ui_version": "3.3.6",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Rozszerzona diagnostyka termiczna i płynniejsza redukcja PWM po stanie krytycznym."
+  "summary_pl": "Usprawniona kwalifikacja stanu ustalonego i diagnostyka nasycenia Adaptive Trim."
 }

@@ -25,7 +25,7 @@ def _release_version():
             return version
     except Exception:
         pass
-    return '3.3.5'
+    return '3.3.6'
 
 APP_VERSION = _release_version()
 
