@@ -24,4 +24,19 @@ assert "--prerelease" in steps["Publish main GitHub Release"]["run"]
 assert "--prerelease" in steps["Publish HACS integration Release"]["run"]
 assert "SBC5_Control_Center_Integration.zip" in steps["Publish HACS integration Release"]["run"]
 assert "can_guide_output" in (root / "local_apps/sbc5_control_center/ai_cooling_v5_2.py").read_text(encoding="utf-8")
+# 3.3.6: execute the real gate without any publication side effects.
+import os
+import subprocess
+for version, channel, acknowledged, hardware, expected in (
+    ("3.3.6", "field_test", "true", "false", 0),
+    ("3.3.6", "field_test", "false", "false", 1),
+    ("3.3.6", "stable", "true", "true", 1),
+    ("3.3.7", "stable", "true", "true", 1),
+):
+    result = subprocess.run(["bash", "-c", run], capture_output=True, text=True,
+        env=dict(os.environ, VERSION=version, RELEASE_CHANNEL=channel,
+                 FIELD_TEST_ACKNOWLEDGED=acknowledged, HARDWARE_VERIFIED=hardware),
+        timeout=5)
+    assert result.returncode == expected, (version, channel, result.stdout, result.stderr)
+
 print("SBC5 3.3.2 guarded pre-release publication: PASS")
