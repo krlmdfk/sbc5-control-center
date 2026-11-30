@@ -74,7 +74,9 @@ assert deadband_case(600, 600, 0, "transient") == "deadband_trim_leak_down:5"
 bias_start = patched.index("    # 3.3.4 Steady-State Bias Compensation")
 bias_end = patched.index('    if [ "$action" = "safety_max" ]; then', bias_start)
 bias_block = patched[bias_start:bias_end].replace('steady_now="$SECONDS"', 'steady_now="$test_now"')
-setup = """
+shadow_init = next(line.strip().removeprefix("local ") for line in patched.splitlines()
+                   if line.strip().startswith('local shadow_history='))
+setup = shadow_init + "\n" + """
 steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1
 steady_log_tick=-1
 log() { printf '%s\n' "$*" >&2; }
@@ -129,6 +131,66 @@ assert bias_results[31:] == [
 ], bias_results[31:]
 assert 'target_state=$((curve_state + effective_trim))' in patched
 assert 'steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1' in patched
+
+# 3.3.6: shadow qualification uses elapsed time, not the number of records.
+shadow_start_idx = patched.index("    # 3.3.6: shadow-only")
+shadow_end_idx = patched.index("    # 3.3.5: observe qualification", shadow_start_idx)
+shadow_block = patched[shadow_start_idx:shadow_end_idx]
+def shadow_replay(samples, *, saturation=False):
+    script = [shadow_init, "ADAPTIVE_PWM_INTERVAL_SECONDS=10",
+              "adaptive_trim_limit=12", "desired=57", "adaptive_trim=2"]
+    for now, good, target, trim, mode, action, reentry in samples:
+        script.extend([
+            f"steady_now={now}; target_milli={target}; temp_milli={target+900}; error=900",
+            f'thermal_signal_quality={"good" if good else "transient"}; thermal_trend_fused_milli=350',
+            f'effective_trim={trim}; COOLING_CONTROL_MODE={mode}; action={action}; reentry_cycle={reentry}',
+            f"adaptive_trim={trim}" if saturation else "adaptive_trim=2",
+            shadow_block,
+            'printf "%s:%s:%s:%s:%s:%s:%s:%s\n" "$shadow_window" "$shadow_good" "$shadow_ready" "$shadow_masked" "$effective_trim" "$desired" "$adaptive_trim" "$action"'
+        ])
+    if saturation:
+        script = [line.replace('"$shadow_window" "$shadow_good"', '"$shadow_sat" "$shadow_sat_seconds"') if line.startswith("printf") else line for line in script]
+    result = subprocess.run(["bash", "-u", "-s"], input="\n".join(script),
+                            text=True, capture_output=True, check=True, timeout=10)
+    return result.stdout.splitlines()
+
+def point(t, good=True, target=49000, trim=2, mode="automatic",
+          action="normal", reentry="false"):
+    return (t, good, target, trim, mode, action, reentry)
+
+# 130/180 seconds meet requirements, including the current observation.
+samples = [point(t, good=not (50 <= t < 100)) for t in range(0,181,10)]
+out = shadow_replay(samples + [point(190, trim=12), point(200, good=False),
+                              point(240), point(250, target=50000),
+                              point(260, mode="manual"), point(270),
+                              point(280, action="safety_max"), point(290),
+                              point(300, reentry="true")])
+assert out[17].startswith("170:120:false:"), out[17]
+assert out[18] == "180:130:true:false:2:57:2:normal", out[18]
+assert out[19] == "180:130:true:true:12:57:2:normal", out[19]
+assert out[20].startswith("180:130:false:"), out[20]
+assert all(row.startswith("0:0:false:") for row in out[21:]), out[21:]
+# 120/180 seconds must not qualify even if current quality is good.
+out = shadow_replay([point(t, good=not (50 <= t < 110)) for t in range(0,181,10)])
+assert out[-1] == "180:120:false:false:2:57:2:normal", out[-1]
+# Irregular sampling is time-weighted; no credit for the first observation.
+out = shadow_replay([point(t) for t in (0, 20, 40, 60, 80, 100, 120, 140, 160, 180)])
+assert out[0].startswith("0:0:false:")
+assert out[-1].startswith("180:180:true:"), out[-1]
+
+# Saturation is measured independently of ordinary qualification and masking.
+sat = shadow_replay([point(t, trim=12 if t < 100 else 4) for t in range(0,181,10)]
+                    + [point(190, trim=12, good=False), point(200, trim=12),
+                       point(240, trim=12), point(250, trim=12, target=50000),
+                       point(260, trim=12, mode="manual")], saturation=True)
+assert sat[0].startswith("1:0:"), sat[0]
+assert sat[10].startswith("0:100:"), sat[10]
+assert sat[18].startswith("0:100:"), sat[18]
+assert sat[19].startswith("0:90:"), sat[19]
+assert sat[20].startswith("1:80:"), sat[20]
+assert sat[21].startswith("1:0:"), sat[21]
+assert sat[22].startswith("1:0:"), sat[22]
+assert sat[23].startswith("0:0:"), sat[23]
 
 with tempfile.NamedTemporaryFile("w", suffix=".sh", encoding="utf-8", delete=False) as fh:
     fh.write(patched)
