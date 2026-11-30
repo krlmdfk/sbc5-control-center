@@ -2412,10 +2412,21 @@ ensure_card_ui_override_state() {
 # card. dashboard_sync.py already creates a backup and refuses ambiguous multi-card cases.
 schedule_unified_dashboard_sync() {
   (
-    local attempt=0 result=""
-    while [ "$attempt" -lt 6 ]; do
-      attempt=$((attempt + 1))
+    local attempt=0 result="" readiness_checks=0 loaded_version=""
+    [ -n "${SUPERVISOR_TOKEN:-}" ] || return 0
+    # 3.3.7: HA may restart while the Local App is already running.
+    # Do not consume the actual sync retry budget until the matching
+    # package and canonical bridge are loaded. Recheck before every write.
+    while [ "$attempt" -lt 6 ] && [ "$readiness_checks" -lt 60 ]; do
       sleep 10
+      readiness_checks=$((readiness_checks + 1))
+      if ! core_api_available; then continue; fi
+      loaded_version="$(ha_get_state sensor.sbc5_package_version 2>/dev/null || true)"
+      if [ "$loaded_version" != "$REQUIRED_PACKAGE_VERSION" ] ||
+         ! ha_service_exists sbc5_control_center set_restart_required; then
+        continue
+      fi
+      attempt=$((attempt + 1))
       result="$(SBC5CC_APP_VERSION="$APP_VERSION" python3 /dashboard_sync.py sync --confirm 2>&1 || true)"
       if printf '%s' "$result" | grep -q '"ok": true'; then
         log "Card UI: dashboard zsynchronizowany automatycznie do buildu ${APP_VERSION}."
@@ -2427,7 +2438,11 @@ schedule_unified_dashboard_sync() {
         return 0
       fi
     done
+    if [ "$attempt" -lt 6 ]; then
+      log "Card UI: zakończono oczekiwanie na gotowość HA do ${APP_VERSION} (próby synchronizacji=${attempt}, sprawdzenia=${readiness_checks}); można użyć ręcznej synchronizacji karty."
+    else
     log "Card UI: automatyczna synchronizacja do ${APP_VERSION} nie powiodła się po ${attempt} próbach; można użyć ręcznej synchronizacji karty."
+    fi
   ) &
 }
 
