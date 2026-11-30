@@ -192,6 +192,77 @@ assert sat[21].startswith("1:0:"), sat[21]
 assert sat[22].startswith("1:0:"), sat[22]
 assert sat[23].startswith("0:0:"), sat[23]
 
+# 3.3.7: test the actual observation block, without changing actuator authority.
+curve_start = patched.index("    # 3.3.7: advisory-only curve review")
+curve_end = patched.index("    # 3.3.5: observe qualification", curve_start)
+curve_block = patched[curve_start:curve_end]
+
+def curve_point(t, sat=1, error=900, raw_error=900, trend=0, target=49000,
+                mode="automatic", action="curve_hold", reentry="false"):
+    return (t, sat, error, raw_error, trend, target, mode, action, reentry)
+
+def curve_replay(samples):
+    script = [shadow_init, "ADAPTIVE_PWM_INTERVAL_SECONDS=10",
+              "desired=63; adaptive_trim=12; effective_trim=12; curve_state=51",
+              "log() { printf '%s\\n' \"$*\" >&2; }"]
+    for now, sat, error, raw_error, trend, target, mode, action, reentry in samples:
+        script.extend([
+            f"steady_now={now}; shadow_sat={sat}; error={error}; target_milli={target}",
+            f"temp_milli={target+raw_error}; thermal_trend_fused_milli={trend}",
+            f"COOLING_CONTROL_MODE={mode}; action={action}; reentry_cycle={reentry}",
+            curve_block,
+            'printf "%s:%s:%s:%s:%s:%s:%s:%s\\n" "$curve_obs_elapsed" "$curve_obs_sat" "$curve_obs_review" "$desired" "$adaptive_trim" "$effective_trim" "$curve_state" "$action"'
+        ])
+    result = subprocess.run(["bash", "-u", "-s"], input="\n".join(script),
+                            text=True, capture_output=True, check=True, timeout=10)
+    outputs = result.stdout.splitlines()
+    assert len(outputs) == len(samples), outputs[-5:]
+    for row, sample in zip(outputs, samples):
+        assert row.split(":")[3:] == ["63", "12", "12", "51", sample[7]], row
+    return outputs, result.stderr.splitlines()
+
+# Exactly half the measured window is qualifying. No first-sample credit.
+rows, logs = curve_replay([curve_point(t, sat=int(t < 900))
+                           for t in range(0, 1801, 10)])
+assert rows[0].startswith("0:0:false:")
+assert rows[-2].startswith("1790:900:false:")
+assert rows[-1].startswith("0:0:true:")
+assert len(logs) == 1 and "window=1800s warm_saturated=900s review=true" in logs[0], logs
+assert "no_curve_write=true" in logs[0]
+
+# 890 seconds is below the 50% threshold. Non-overlapping windows
+# must not carry the first window's positive review into a cold second window.
+rows, logs = curve_replay([curve_point(t, sat=int(t < 890))
+                           for t in range(0, 1801, 10)])
+assert rows[-1].startswith("0:0:false:")
+assert len(logs) == 1 and "warm_saturated=890s review=false" in logs[0], logs
+rows, logs = curve_replay([curve_point(t, sat=int(t < 1800))
+                           for t in range(0, 3601, 10)])
+assert len(logs) == 2, logs
+assert "warm_saturated=1800s review=true" in logs[0]
+assert "warm_saturated=0s review=false" in logs[1]
+
+# Ineligible temperature, trend, or saturation cannot accrue evidence.
+for point_kwargs in ({"sat":0}, {"error":2000}, {"raw_error":2000},
+                     {"trend":401}, {"trend":-401}):
+    rows, logs = curve_replay([curve_point(t, **point_kwargs)
+                               for t in range(0, 1801, 10)])
+    assert len(logs) == 1 and "warm_saturated=0s review=false" in logs[0], logs
+
+# Reset across a clock gap, backwards time, target change, manual mode,
+# safety path and reentry; old evidence cannot leak into a new window.
+for reset in (curve_point(140), curve_point(50), curve_point(110, target=50000),
+              curve_point(110, mode="manual"), curve_point(110, action="safety_max"),
+              curve_point(110, reentry="true")):
+    rows, logs = curve_replay([curve_point(t) for t in range(0, 101, 10)] + [reset])
+    assert rows[-1].startswith("0:0:false:"), rows[-1]
+    assert not logs
+# Hot reload sets controller_state=-1; the actual ownership-entry reset
+# follows that condition even if the configured target has not changed.
+entry = patched.index('    if [ "$controller_state" -lt 0 ] 2>/dev/null; then\n      local kernel_profile_match=true')
+assert "curve_obs_last=-1; curve_obs_target=-1; curve_obs_prev=0; curve_obs_elapsed=0; curve_obs_sat=0; curve_obs_review=false" in patched[entry:entry+1400]
+assert 'controller_state=-1; base_state=-1; adaptive_trim=0' in patched
+
 with tempfile.NamedTemporaryFile("w", suffix=".sh", encoding="utf-8", delete=False) as fh:
     fh.write(patched)
     tmp = Path(fh.name)
