@@ -1296,6 +1296,10 @@ def step(args: argparse.Namespace) -> int:
         "qualified_sample": qualified,
         "qualification_state": "qualified" if qualified else ("stabilizing" if stable_candidate else "rejected"),
         "qualification_reason": rejection_reason,
+        # 3.3.7: expose the exact simultaneous gates, without changing training.
+        "qualification_active_reasons": list(reject_reasons),
+        "qualification_window_ready": window_ready,
+        "qualification_observation_added": observation_added,
         "qualification_reason_label": _reason_label(rejection_reason),
         "qualification_rejection_counts": b.get("rejection_counts", {}) if isinstance(b.get("rejection_counts"), dict) else {},
         "qualification_rejection_summary": _rejection_summary(b.get("rejection_counts", {})),

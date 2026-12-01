@@ -2412,10 +2412,21 @@ ensure_card_ui_override_state() {
 # card. dashboard_sync.py already creates a backup and refuses ambiguous multi-card cases.
 schedule_unified_dashboard_sync() {
   (
-    local attempt=0 result=""
-    while [ "$attempt" -lt 6 ]; do
-      attempt=$((attempt + 1))
+    local attempt=0 result="" readiness_checks=0 loaded_version=""
+    [ -n "${SUPERVISOR_TOKEN:-}" ] || return 0
+    # 3.3.7: HA may restart while the Local App is already running.
+    # Do not consume the actual sync retry budget until the matching
+    # package and canonical bridge are loaded. Recheck before every write.
+    while [ "$attempt" -lt 6 ] && [ "$readiness_checks" -lt 60 ]; do
       sleep 10
+      readiness_checks=$((readiness_checks + 1))
+      if ! core_api_available; then continue; fi
+      loaded_version="$(ha_get_state sensor.sbc5_package_version 2>/dev/null || true)"
+      if [ "$loaded_version" != "$REQUIRED_PACKAGE_VERSION" ] ||
+         ! ha_service_exists sbc5_control_center set_restart_required; then
+        continue
+      fi
+      attempt=$((attempt + 1))
       result="$(SBC5CC_APP_VERSION="$APP_VERSION" python3 /dashboard_sync.py sync --confirm 2>&1 || true)"
       if printf '%s' "$result" | grep -q '"ok": true'; then
         log "Card UI: dashboard zsynchronizowany automatycznie do buildu ${APP_VERSION}."
@@ -2427,7 +2438,11 @@ schedule_unified_dashboard_sync() {
         return 0
       fi
     done
+    if [ "$attempt" -lt 6 ]; then
+      log "Card UI: zakończono oczekiwanie na gotowość HA do ${APP_VERSION} (próby synchronizacji=${attempt}, sprawdzenia=${readiness_checks}); można użyć ręcznej synchronizacji karty."
+    else
     log "Card UI: automatyczna synchronizacja do ${APP_VERSION} nie powiodła się po ${attempt} próbach; można użyć ręcznej synchronizacji karty."
+    fi
   ) &
 }
 
@@ -4033,11 +4048,41 @@ clear_completed_host_restart() {
 RESTART_REQUIRED_TYPE="none"
 RESTART_REQUIRED_REASON="Brak oczekujących restartów."
 LOADED_PACKAGE_VERSION="unknown"
+RESTART_CHECK_DEFERRED=false
+
+# 3.3.7: an unavailable Core/API is not evidence of a version mismatch.
+# Only a successful state read or a confirmed HTTP 404 is authoritative.
+restart_package_version_probe() {
+  local response="" code="" body="" version=""
+  [ -n "${SUPERVISOR_TOKEN:-}" ] || return 1
+  response="$(curl -sS --connect-timeout 2 --max-time 4 \
+    -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
+    -H "Content-Type: application/json" \
+    -w '\n%{http_code}' \
+    http://supervisor/core/api/states/sensor.sbc5_package_version 2>/dev/null)" || return 1
+  code="${response##*$'\n'}"
+  body="${response%$'\n'*}"
+  case "$code" in
+    200)
+      version="$(printf '%s' "$body" | jq -er '.state | select(type == "string" and length > 0)' 2>/dev/null)" || return 1
+      case "$version" in unknown|unavailable|missing) return 1 ;; esac
+      printf '%s\n' "$version"
+      ;;
+    404)
+      # A reachable Core must confirm that this is a missing entity rather
+      # than a Supervisor proxy response during shutdown.
+      core_api_available || return 1
+      printf '%s\n' missing
+      ;;
+    *) return 1 ;;
+  esac
+}
 
 detect_restart_requirement() {
   RESTART_REQUIRED_TYPE="none"
   RESTART_REQUIRED_REASON="Brak oczekujących restartów."
   LOADED_PACKAGE_VERSION="unknown"
+  RESTART_CHECK_DEFERRED=false
 
   clear_completed_host_restart
   clear_completed_post_update_host_restart
@@ -4056,8 +4101,9 @@ detect_restart_requirement() {
     fi
   fi
 
-  LOADED_PACKAGE_VERSION="$(ha_get_state sensor.sbc5_package_version 2>/dev/null || true)"
-  [ -n "$LOADED_PACKAGE_VERSION" ] || LOADED_PACKAGE_VERSION="missing"
+  local probe_ok=true
+  LOADED_PACKAGE_VERSION="$(restart_package_version_probe)" || probe_ok=false
+  if [ "$probe_ok" != "true" ]; then LOADED_PACKAGE_VERSION="unknown"; fi
 
   if [ -r "$POST_UPDATE_STATE_FILE" ]; then
     local post_type post_reason post_from post_to
@@ -4070,6 +4116,12 @@ detect_restart_requirement() {
       RESTART_REQUIRED_REASON="${post_reason} Wydanie wymaga pełnego restartu Raspberry Pi 5."
       return 0
     elif [ "$post_type" = "home_assistant" ]; then
+      if [ "$probe_ok" != "true" ]; then
+        RESTART_REQUIRED_TYPE="home_assistant"
+        RESTART_REQUIRED_REASON="$post_reason"
+        RESTART_CHECK_DEFERRED=true
+        return 0
+      fi
       # 1.9.14: szybki restart Core może zakończyć się pomiędzy próbkami monitora.
       # Za twardy dowód zakończenia restartu uznajemy jednocześnie: nową wersję
       # natywnego bridge (sensor wersji) oraz aktywną usługę canonical bridge.
@@ -4087,6 +4139,11 @@ detect_restart_requirement() {
       fi
       return 0
     fi
+  fi
+
+  if [ "$probe_ok" != "true" ]; then
+    RESTART_CHECK_DEFERRED=true
+    return 0
   fi
 
   if [ "$LOADED_PACKAGE_VERSION" != "$REQUIRED_PACKAGE_VERSION" ]; then
@@ -4125,6 +4182,14 @@ restart_prompt_owned_by_hacs() {
 publish_restart_requirement() {
   local force_notify="${1:-false}"
   detect_restart_requirement
+  # Preserve the last published status and repair markers during outages.
+  # The existing restart manager and UX recovery loops will retry normally.
+  if [ "$RESTART_CHECK_DEFERRED" = "true" ]; then
+    if [ "$force_notify" = "true" ]; then
+      log "Restart Manager: wersja aktywnego package chwilowo nieznana; odroczono sprawdzenie."
+    fi
+    return 0
+  fi
   ha_publish_restart_state "$RESTART_REQUIRED_TYPE" "$RESTART_REQUIRED_REASON" "$LOADED_PACKAGE_VERSION"
 
   if [ "$RESTART_REQUIRED_TYPE" = "none" ]; then
@@ -4177,6 +4242,10 @@ supervisor_post() {
 restart_home_assistant_confirmed() {
   load_options
   publish_restart_requirement false
+  if [ "$RESTART_CHECK_DEFERRED" = "true" ]; then
+    log "Restart Manager: nie można potwierdzić stanu HA; ponów sprawdzenie po powrocie Core."
+    return 1
+  fi
 
   if [ "$RESTART_POLICY" != "ask" ]; then
     log "Restart Manager: restart z aplikacji zablokowany przez restart_policy=notify_only."

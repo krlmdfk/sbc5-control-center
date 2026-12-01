@@ -65,7 +65,7 @@ def patch(text: str) -> str:
         '  local last_actuator_direction="none" reversal_hold=0 reversal_guard_cycles=2 reversal_guard_step=1 requested_before_actuator=0 reversal_limit=0\n',
         '  local last_actuator_direction="none" reversal_hold=0 reversal_guard_cycles=2 reversal_guard_step=1 requested_before_actuator=0 reversal_limit=0\n'
         '  local steady_bias=0 steady_since=-1 steady_last_step=-1 steady_last_tick=-1 steady_now=0 effective_trim=0 steady_reason=init steady_elapsed=0 steady_log_tick=-1\n'
-        '  local shadow_history="" shadow_last=-1 shadow_target=-1 shadow_prev_ok=0 shadow_prev_sat=0 shadow_sat=0 shadow_sat_seconds=0 shadow_sat_flag=0 shadow_ok=0 shadow_window=0 shadow_good=0 shadow_ready=false shadow_masked=false shadow_kept="" shadow_segment="" shadow_start=0 shadow_end=0 shadow_flag=0 shadow_cutoff=0 shadow_dt=0\n',
+        '  local shadow_history="" shadow_last=-1 shadow_target=-1 shadow_prev_ok=0 shadow_prev_sat=0 shadow_sat=0 shadow_sat_seconds=0 shadow_sat_flag=0 shadow_ok=0 shadow_window=0 shadow_good=0 shadow_ready=false shadow_masked=false shadow_kept="" shadow_segment="" shadow_start=0 shadow_end=0 shadow_flag=0 shadow_cutoff=0 shadow_dt=0 curve_obs_last=-1 curve_obs_target=-1 curve_obs_prev=0 curve_obs_elapsed=0 curve_obs_sat=0 curve_obs_dt=0 curve_obs_ok=0 curve_obs_review=false\n',
         "steady bias lifecycle variables",
     )
     text = replace_once(
@@ -73,7 +73,8 @@ def patch(text: str) -> str:
         '      last_actuator_direction="none"; reversal_hold=0\n',
         '      last_actuator_direction="none"; reversal_hold=0\n'
         '      steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1\n'
-        '      shadow_history=""; shadow_last=-1; shadow_target=-1; shadow_prev_ok=0; shadow_prev_sat=0\n',
+        '      shadow_history=""; shadow_last=-1; shadow_target=-1; shadow_prev_ok=0; shadow_prev_sat=0\n'
+        '      curve_obs_last=-1; curve_obs_target=-1; curve_obs_prev=0; curve_obs_elapsed=0; curve_obs_sat=0; curve_obs_review=false\n',
         "steady bias ownership reset",
     )
     text = replace_once(
@@ -194,12 +195,48 @@ def patch(text: str) -> str:
       fi
       shadow_last="$steady_now"; shadow_target="$target_milli"; shadow_prev_ok="$shadow_ok"; shadow_prev_sat="$shadow_sat"
     fi
+    # 3.3.7: advisory-only curve review, fixed non-overlapping >=30 min windows.
+    # No mutation of curve, trim, action, desired PWM, or persisted AI state.
+    # Only good-quality, near-target warm saturation contributes evidence.
+    curve_obs_ok=0
+    if [ "$COOLING_CONTROL_MODE" != "automatic" ] || [ "$reentry_cycle" = "true" ] ||
+       [ "$action" = "safety_max" ]; then
+      curve_obs_last=-1; curve_obs_target=-1; curve_obs_prev=0
+      curve_obs_elapsed=0; curve_obs_sat=0; curve_obs_review=false
+    else
+      if [ "$curve_obs_last" -lt 0 ] || [ "$steady_now" -lt "$curve_obs_last" ] ||
+         [ $((steady_now - curve_obs_last)) -gt $((2 * ADAPTIVE_PWM_INTERVAL_SECONDS + 5)) ] ||
+         [ "$curve_obs_target" -ne "$target_milli" ]; then
+        curve_obs_last=-1; curve_obs_prev=0; curve_obs_elapsed=0; curve_obs_sat=0
+        curve_obs_review=false
+      fi
+      if [ "$curve_obs_last" -ge 0 ]; then
+        curve_obs_dt=$((steady_now - curve_obs_last))
+        curve_obs_elapsed=$((curve_obs_elapsed + curve_obs_dt))
+        curve_obs_sat=$((curve_obs_sat + curve_obs_dt * curve_obs_prev))
+      fi
+      if [ "$shadow_sat" -eq 1 ] && [ "$error" -lt 2000 ] &&
+         [ "$temp_milli" -lt $((target_milli + 2000)) ] &&
+         [ "$thermal_trend_fused_milli" -ge -400 ] &&
+         [ "$thermal_trend_fused_milli" -le 400 ]; then
+        curve_obs_ok=1
+      fi
+      if [ "$curve_obs_elapsed" -ge 1800 ]; then
+        curve_obs_review=false
+        if [ $((2 * curve_obs_sat)) -ge "$curve_obs_elapsed" ]; then
+          curve_obs_review=true
+        fi
+        log "Adaptive Curve Observe: mode=observe_only window=${curve_obs_elapsed}s warm_saturated=${curve_obs_sat}s review=${curve_obs_review} target=${target_milli}mC; no_curve_write=true."
+        curve_obs_elapsed=0; curve_obs_sat=0
+      fi
+      curve_obs_last="$steady_now"; curve_obs_target="$target_milli"; curve_obs_prev="$curve_obs_ok"
+    fi
     # 3.3.5: observe qualification even if PWM is unchanged or normal trim masks the floor.
     steady_elapsed=0
     [ "$steady_since" -ge 0 ] && steady_elapsed=$((steady_now - steady_since))
     if [ "$steady_log_tick" -lt 0 ] || [ "$steady_now" -lt "$steady_log_tick" ] ||
        [ $((steady_now - steady_log_tick)) -ge 60 ]; then
-      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked} v2_sat=${shadow_sat} v2_sat_seconds=${shadow_sat_seconds}s."
+      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked} v2_sat=${shadow_sat} v2_sat_seconds=${shadow_sat_seconds}s curve_window=${curve_obs_elapsed}s curve_warm_sat=${curve_obs_sat}s curve_review=${curve_obs_review}."
       steady_log_tick="$steady_now"
     fi
     if [ "$action" = "safety_max" ]; then

@@ -55,4 +55,30 @@ assert status2["direct_prediction_pwm_percent"] == 42
 assert fields2[14] == "17"
 assert fields2[17] == "42"
 
+# 3.3.7: fixed-size, diagnostic-only gate token. Missing legacy status
+# remains compatible; malformed values cannot inject separators into TSV.
+from copy import deepcopy
+q = {
+    "workload_bucket": "medium",
+    "qualification_active_reasons": ["workload_stabilizing", "temperature", "window_building"],
+    "qualification_window_ready": False,
+    "qualification_observation_added": True,
+    "stable_seconds": 0,
+    "stable_seconds_required": 20,
+    "bin_qualified_samples": 0,
+    "output_pwm_percent": 63,
+}
+before = deepcopy(q)
+assert mod._qualification_tag(q) == "+qual[g=WTL,w=0,o=1,s=0/20]"
+assert q == before
+assert mod._qualification_tag(dict(q, workload_bucket="high",
+    qualification_active_reasons=[], qualification_window_ready=True,
+    qualification_observation_added=False, stable_seconds=19)) == "+qual[g=-,w=1,o=0,s=19/20]"
+assert mod._qualification_tag(dict(q, workload_bucket="low")) == ""
+assert mod._qualification_tag(dict(q, workload_bucket="idle")) == ""
+assert mod._qualification_tag({"workload_bucket":"medium"}) == ""
+assert mod._qualification_tag(dict(q, qualification_window_ready="false")) == ""
+assert mod._qualification_tag(dict(q, qualification_active_reasons=["temperature", "temperature", "bad\t\n]"])) == "+qual[g=T?,w=0,o=1,s=0/20]"
+assert mod._qualification_tag(dict(q, qualification_active_reasons=["pwm_change", "temperature_range", "temperature_trend", "pwm_range", "mode"], stable_seconds=999999, stable_seconds_required=-2)) == "+qual[g=MPSRC,w=0,o=1,s=9999/0]"
+
 print("AI Cooling v5.1 sparse-bucket direct diagnostics: PASS")
