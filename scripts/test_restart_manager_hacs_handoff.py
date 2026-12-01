@@ -67,4 +67,39 @@ assert "synchronizacja pominięta" in replay(
     "python3() { echo 'Nie znaleziono karty'; return 1; }")
 assert replay("SUPERVISOR_TOKEN=") == ""
 
+
+# 3.3.7: exercise the actual HTTP probe and restart detector.
+probe_start = text.index("restart_package_version_probe() {")
+probe_end = text.index("\n\npackage_version_on_disk()", probe_start)
+detector = text[probe_start:probe_end]
+setup_probe = r"""
+SUPERVISOR_TOKEN=test
+REQUIRED_PACKAGE_VERSION=3.3.7
+RESTART_STATE_FILE=/nonexistent-sbc5-test
+POST_UPDATE_STATE_FILE=/nonexistent-sbc5-test
+clear_completed_host_restart() { :; }
+clear_completed_post_update_host_restart() { :; }
+package_version_on_disk() { echo 3.3.7; }
+core_api_available() { [ "$core_up" = yes ]; }
+curl() { [ "$transport" = yes ] || return 28; printf '%s\n%s' "$body" "$code"; }
+"""
+def detect(code, body, core_up="yes", transport="yes"):
+    import shlex
+    values = " ".join(f"{key}={shlex.quote(value)}" for key, value in
+                      dict(code=code, body=body, core_up=core_up, transport=transport).items())
+    result = subprocess.run(["bash", "-u", "-s"],
+        input=setup_probe + "\n" + values + "\n" + detector +
+        '\ndetect_restart_requirement\nprintf "%s:%s:%s" "$RESTART_CHECK_DEFERRED" "$RESTART_REQUIRED_TYPE" "$LOADED_PACKAGE_VERSION"\n',
+        text=True, capture_output=True, check=True, timeout=10)
+    return result.stdout
+assert detect("200", '{"state":"3.3.7"}') == "false:none:3.3.7"
+assert detect("200", '{"state":"3.3.6"}') == "false:home_assistant:3.3.6"
+assert detect("404", '{}') == "false:home_assistant:missing"
+assert detect("404", '{}', core_up="no") == "true:none:unknown"
+for code in ("401", "403", "500", "502", "503"):
+    assert detect(code, '{}') == "true:none:unknown"
+for body in ('{"state":"unavailable"}', '{"state":"unknown"}', '{}', 'invalid'):
+    assert detect("200", body) == "true:none:unknown"
+assert detect("200", '{"state":"3.3.7"}', transport="no") == "true:none:unknown"
+
 print("restart-manager HACS handoff hotfix: PASS")
