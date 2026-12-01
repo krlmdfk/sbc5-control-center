@@ -1,7 +1,7 @@
 name: SBC5 Control Center
-version: 3.3.6
+version: 3.3.7
 slug: sbc5_control_center
-description: "SBC5 Control Center 3.3.6 — Usprawniona kwalifikacja stanu ustalonego i diagnostyka nasycenia Adaptive Trim."
+description: "SBC5 Control Center 3.3.7 — Improved HA restart recovery and YAML dashboard synchronization, added Adaptive Curve Observe and enhanced AI Medium/High diagnostics. Existing cooling safety limits remain unchanged."
 arch:
 - aarch64
 machine:

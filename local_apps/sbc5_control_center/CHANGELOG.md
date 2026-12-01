@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.7 — 2026-12-01
+
+### English
+
+#### Changed
+
+- Improved HA restart recovery and YAML dashboard synchronization, added Adaptive Curve Observe and enhanced AI Medium/High diagnostics. Existing cooling safety limits remain unchanged.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Usprawniono obsługę restartów HA i synchronizację karty YAML, dodano Adaptive Curve Observe oraz rozszerzono diagnostykę AI Medium/High. Zachowano dotychczasowe zabezpieczenia chłodzenia.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.6 — 2026-11-30
 
 ### English

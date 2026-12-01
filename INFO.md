@@ -10,8 +10,8 @@
 
 | Parameter / Parametr | Value / Wartość |
 |---|---|
-| App version / Wersja aplikacji | **3.3.6** |
-| Card UI | **3.3.6** |
+| App version / Wersja aplikacji | **3.3.7** |
+| Card UI | **3.3.7** |
 | Status / Stan | **stable** |
 | Architecture / Architektura | `aarch64` |
 | Home Assistant OS | `>= 18.3` |
