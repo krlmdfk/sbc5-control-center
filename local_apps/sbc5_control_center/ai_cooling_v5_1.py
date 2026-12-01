@@ -424,6 +424,35 @@ def _normalize_direct_diagnostics(status: dict[str, Any], fields: list[str]) -> 
         fields[17] = "-1"
 
 
+# 3.3.7: compact, bounded telemetry for sparse workload bins.
+# The reason codes are fixed and never influence the qualification decision.
+_QUALIFICATION_CODES = {
+    "mode": "M", "pwm_range": "P", "window_building": "W",
+    "temperature": "T", "temperature_trend": "S",
+    "temperature_range": "R", "pwm_change": "C",
+    "workload_stabilizing": "L",
+}
+
+
+def _qualification_tag(status: dict[str, Any]) -> str:
+    if status.get("workload_bucket") not in TRANSIENT_BUCKETS:
+        return ""
+    reasons = status.get("qualification_active_reasons")
+    ready = status.get("qualification_window_ready")
+    added = status.get("qualification_observation_added")
+    if not isinstance(reasons, list) or type(ready) is not bool or type(added) is not bool:
+        return ""
+    # Fixed order, no arbitrary text or unbounded numeric values in the ABI.
+    codes = "".join(code for reason, code in _QUALIFICATION_CODES.items()
+                    if reason in reasons)
+    if any(not isinstance(reason, str) or reason not in _QUALIFICATION_CODES
+           for reason in reasons):
+        codes += "?"
+    stable = int(_clamp(_num(status.get("stable_seconds"), 0), 0, 9999))
+    needed = int(_clamp(_num(status.get("stable_seconds_required"), 0), 0, 9999))
+    return f"+qual[g={codes or '-'},w={int(ready)},o={int(added)},s={stable}/{needed}]"
+
+
 def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fields: list[str]):
     model, status, fields = _original_apply(model, status, fields)
 
@@ -467,6 +496,8 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
                 f"r={dynamic['last_reason']}]"
             )
             source += tag
+        if "+qual[" not in source:
+            source += _qualification_tag(status)
         fields[20] = source
         status["transfer_source"] = source
     return model, status, fields
