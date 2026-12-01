@@ -106,6 +106,10 @@ def main():
         assert first["bins"]["49.0|low"]["ema_pwm"] == 43.0
         assert hashlib.sha256(model.read_bytes()).hexdigest() != initial
         assert first_status["observations_total"] == 40072
+        assert isinstance(first_status["qualification_active_reasons"], list)
+        assert type(first_status["qualification_window_ready"]) is bool
+        assert first_status["qualification_observation_added"] is False
+
 
         # A new interpreter must read the state created by the previous process.
         second, second_status = evaluate(model, status, mirror, telemetry, grid)
