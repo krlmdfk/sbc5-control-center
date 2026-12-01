@@ -81,12 +81,12 @@ clear_completed_host_restart() { :; }
 clear_completed_post_update_host_restart() { :; }
 package_version_on_disk() { echo 3.3.7; }
 core_api_available() { [ "$core_up" = yes ]; }
-curl() { [ "$transport" = yes ] || return 28; printf '%s\n%s' "$body" "$code"; }
+curl() { [ "$mock_transport" = yes ] || return 28; printf '%s\n%s' "$mock_body" "$mock_code"; }
 """
 def detect(code, body, core_up="yes", transport="yes"):
     import shlex
     values = " ".join(f"{key}={shlex.quote(value)}" for key, value in
-                      dict(code=code, body=body, core_up=core_up, transport=transport).items())
+                      dict(mock_code=code, mock_body=body, core_up=core_up, mock_transport=transport).items())
     result = subprocess.run(["bash", "-u", "-s"],
         input=setup_probe + "\n" + values + "\n" + detector +
         '\ndetect_restart_requirement\nprintf "%s:%s:%s" "$RESTART_CHECK_DEFERRED" "$RESTART_REQUIRED_TYPE" "$LOADED_PACKAGE_VERSION"\n',
@@ -101,5 +101,43 @@ for code in ("401", "403", "500", "502", "503"):
 for body in ('{"state":"unavailable"}', '{"state":"unknown"}', '{}', 'invalid'):
     assert detect("200", body) == "true:none:unknown"
 assert detect("200", '{"state":"3.3.7"}', transport="no") == "true:none:unknown"
+
+# Preserve genuine restart markers through an outage and clear HA markers
+# only when the expected package AND service are verified.
+import tempfile
+import json
+import shlex
+with tempfile.TemporaryDirectory() as td:
+    host = Path(td) / "restart.json"
+    post = Path(td) / "post.json"
+    def pending_probe(code, body, service="yes"):
+        settings = " ".join(f"{key}={shlex.quote(value)}" for key, value in {
+            "mock_code": code, "mock_body": body, "mock_transport": "yes",
+            "core_up": "yes", "mock_service": service,
+            "RESTART_STATE_FILE": str(host), "POST_UPDATE_STATE_FILE": str(post),
+            "CURRENT_BOOT_ID": "test-boot",
+        }.items())
+        result = subprocess.run(["bash", "-u", "-s"],
+            input=setup_probe + "\n" + settings + "\n" +
+            'ha_get_state() { return 1; }\nha_service_exists() { [ "$mock_service" = yes ]; }\nlog() { :; }\n' +
+            detector + '\ndetect_restart_requirement\nprintf "%s:%s:%s" "$RESTART_CHECK_DEFERRED" "$RESTART_REQUIRED_TYPE" "$LOADED_PACKAGE_VERSION"\n',
+            text=True, capture_output=True, check=True, timeout=10)
+        return result.stdout
+    host.write_text(json.dumps({"type":"host","reason":"pending","boot_id":"test-boot"}))
+    assert pending_probe("503", "{}") == "false:host:unknown"
+    assert host.exists()
+    host.unlink()
+    post.write_text(json.dumps({"restart_required":"host","reason":"pending"}))
+    assert pending_probe("503", "{}") == "false:host:unknown"
+    assert post.exists()
+    post.write_text(json.dumps({"restart_required":"home_assistant","reason":"pending"}))
+    assert pending_probe("503", "{}") == "true:home_assistant:unknown"
+    assert post.exists()
+    assert pending_probe("200", '{"state":"3.3.6"}') == "false:home_assistant:3.3.6"
+    assert post.exists()
+    assert pending_probe("200", '{"state":"3.3.7"}', service="no") == "false:home_assistant:3.3.7"
+    assert post.exists()
+    assert pending_probe("200", '{"state":"3.3.7"}') == "false:none:3.3.7"
+    assert not post.exists()
 
 print("restart-manager HACS handoff hotfix: PASS")
