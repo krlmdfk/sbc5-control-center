@@ -4168,6 +4168,44 @@ bridge_version_on_disk() {
   jq -r '.version // empty' "$BRIDGE_DEST_DIR/manifest.json" 2>/dev/null || true
 }
 
+# 3.3.8: compare independent on-disk and loaded versions. Never import or
+# execute files owned by HACS, and never write them from the App.
+bridge_code_version_on_disk() {
+  sed -n 's/^APP_VERSION[[:space:]]*=[[:space:]]*"\([0-9][0-9.]*\)"[[:space:]]*$/\1/p' \
+    "$BRIDGE_DEST_DIR/const.py" 2>/dev/null | head -n1
+}
+
+bridge_disk_versions_match() {
+  [ "$(bridge_version_on_disk)" = "$APP_VERSION" ] &&
+    [ "$(bridge_code_version_on_disk)" = "$APP_VERSION" ]
+}
+
+bridge_version_audit() {
+  local loaded="${1:-unknown}" disk_manifest disk_code owner=app status signature
+  disk_manifest="$(bridge_version_on_disk)"
+  disk_code="$(bridge_code_version_on_disk)"
+  [ ! -f "$BRIDGE_EXTERNAL_MARKER" ] || owner=hacs
+  if [ -z "$disk_manifest" ] || [ -z "$disk_code" ]; then
+    status=disk_unknown
+  elif [ "$disk_manifest" != "$disk_code" ]; then
+    status=disk_mixed
+  elif [ "$disk_manifest" != "$APP_VERSION" ]; then
+    status=disk_version_mismatch
+  elif [ "$loaded" = unknown ] || [ "$loaded" = missing ] ||
+       [ "$loaded" = unavailable ] || [ -z "$loaded" ]; then
+    status=runtime_unknown
+  elif [ "$loaded" != "$REQUIRED_PACKAGE_VERSION" ]; then
+    status=runtime_version_mismatch
+  else
+    status=versions_match
+  fi
+  signature="$APP_VERSION|${disk_manifest:-missing}|${disk_code:-missing}|${loaded:-unknown}|$owner|$status"
+  if [ "${BRIDGE_VERSION_AUDIT_LAST:-}" != "$signature" ]; then
+    BRIDGE_VERSION_AUDIT_LAST="$signature"
+    log "Bridge Version Audit: app=$APP_VERSION expected_runtime=$REQUIRED_PACKAGE_VERSION disk_manifest=${disk_manifest:-missing} disk_code=${disk_code:-missing} runtime=${loaded:-unknown} owner=$owner status=$status; read_only=true."
+  fi
+}
+
 restart_prompt_owned_by_hacs() {
   # 3.1.9: when HACS already owns and has installed the current bridge, HACS
   # presents its own native restart repair. SBC5 keeps its internal restart state
@@ -4182,6 +4220,7 @@ restart_prompt_owned_by_hacs() {
 publish_restart_requirement() {
   local force_notify="${1:-false}"
   detect_restart_requirement
+  bridge_version_audit "$LOADED_PACKAGE_VERSION"
   # Preserve the last published status and repair markers during outages.
   # The existing restart manager and UX recovery loops will retry normally.
   if [ "$RESTART_CHECK_DEFERRED" = "true" ]; then
