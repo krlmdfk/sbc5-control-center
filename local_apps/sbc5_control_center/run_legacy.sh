@@ -2238,14 +2238,14 @@ post_update_restart_monitor_loop() {
             # Marker czyścimy dopiero, gdy canonical bridge jest faktycznie załadowany
             # i raportuje bieżącą wersję package.
             loaded_version="$(ha_get_state sensor.sbc5_package_version 2>/dev/null || true)"
-            if [ "$loaded_version" = "$REQUIRED_PACKAGE_VERSION" ] && ha_service_exists sbc5_control_center set_restart_required; then
+            if [ "$loaded_version" = "$REQUIRED_PACKAGE_VERSION" ] && ha_service_exists sbc5_control_center set_restart_required && bridge_disk_versions_match; then
               log "Post-update: Home Assistant wrócił z aktywnym bridge ${REQUIRED_PACKAGE_VERSION} — migracja zakończona."
               rm -f "$POST_UPDATE_STATE_FILE"
               rm -f "$BRIDGE_BOOTSTRAP_MARKER" 2>/dev/null || true
               seen_down=false
               publish_restart_requirement false || true
             else
-              log "Post-update: Home Assistant wrócił, ale canonical bridge nie jest jeszcze aktywny (package=${loaded_version:-missing}); pozostawiam wymagany restart."
+              log "Post-update: Home Assistant wrócił, ale zgodność canonical bridge nie jest jeszcze potwierdzona (runtime=${loaded_version:-missing}); pozostawiam marker aktualizacji."
               seen_down=false
             fi
           fi
@@ -2423,6 +2423,7 @@ schedule_unified_dashboard_sync() {
       if ! core_api_available; then continue; fi
       loaded_version="$(ha_get_state sensor.sbc5_package_version 2>/dev/null || true)"
       if [ "$loaded_version" != "$REQUIRED_PACKAGE_VERSION" ] ||
+         ! bridge_disk_versions_match ||
          ! ha_service_exists sbc5_control_center set_restart_required; then
         continue
       fi
@@ -4122,10 +4123,18 @@ detect_restart_requirement() {
         RESTART_CHECK_DEFERRED=true
         return 0
       fi
+      # HACS owns these files: do not request a restart as a substitute for
+      # repairing a mixed or outdated on-disk integration.
+      if [ -f "$BRIDGE_EXTERNAL_MARKER" ] && ! bridge_disk_versions_match; then
+        RESTART_REQUIRED_TYPE="home_assistant"
+        RESTART_REQUIRED_REASON="Najpierw zsynchronizuj integrację przez HACS/Marketplace; wersje bridge na dysku są niezgodne."
+        RESTART_CHECK_DEFERRED=true
+        return 0
+      fi
       # 1.9.14: szybki restart Core może zakończyć się pomiędzy próbkami monitora.
       # Za twardy dowód zakończenia restartu uznajemy jednocześnie: nową wersję
       # natywnego bridge (sensor wersji) oraz aktywną usługę canonical bridge.
-      if [ "$LOADED_PACKAGE_VERSION" = "$REQUIRED_PACKAGE_VERSION" ] && ha_service_exists sbc5_control_center set_restart_required; then
+      if [ "$LOADED_PACKAGE_VERSION" = "$REQUIRED_PACKAGE_VERSION" ] && ha_service_exists sbc5_control_center set_restart_required && bridge_disk_versions_match; then
         log "Post-update: wykryto załadowany package/bridge ${REQUIRED_PACKAGE_VERSION} — restart HA zakończony, czyszczę stan oczekujący."
         rm -f "$POST_UPDATE_STATE_FILE" 2>/dev/null || true
         RESTART_REQUIRED_TYPE="none"
@@ -4142,6 +4151,12 @@ detect_restart_requirement() {
   fi
 
   if [ "$probe_ok" != "true" ]; then
+    RESTART_CHECK_DEFERRED=true
+    return 0
+  fi
+
+  if [ -f "$BRIDGE_EXTERNAL_MARKER" ] && ! bridge_disk_versions_match; then
+    RESTART_REQUIRED_REASON="Najpierw zsynchronizuj integrację przez HACS/Marketplace; wersje bridge na dysku są niezgodne."
     RESTART_CHECK_DEFERRED=true
     return 0
   fi
@@ -4214,6 +4229,7 @@ restart_prompt_owned_by_hacs() {
   [ -f "$BRIDGE_EXTERNAL_MARKER" ] || return 1
   [ "$(package_version_on_disk)" = "$REQUIRED_PACKAGE_VERSION" ] || return 1
   [ "$(bridge_version_on_disk)" = "$APP_VERSION" ] || return 1
+  [ "$(bridge_code_version_on_disk)" = "$APP_VERSION" ] || return 1
   return 0
 }
 
@@ -4282,7 +4298,7 @@ restart_home_assistant_confirmed() {
   load_options
   publish_restart_requirement false
   if [ "$RESTART_CHECK_DEFERRED" = "true" ]; then
-    log "Restart Manager: nie można potwierdzić stanu HA; ponów sprawdzenie po powrocie Core."
+    log "Restart Manager: nie można potwierdzić gotowości HA/bridge; sprawdź Bridge Version Audit i ponów weryfikację."
     return 1
   fi
 
