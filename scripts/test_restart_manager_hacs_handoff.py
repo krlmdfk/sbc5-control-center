@@ -42,6 +42,7 @@ ha_get_state() {
     if [ "$ticks" -ge 8 ]; then echo 3.3.7; else echo 3.3.6; fi
 }
 ha_service_exists() { [ "$ticks" -ge 9 ]; }
+bridge_disk_versions_match() { [ "$ticks" -ge 10 ]; }
 log() { printf '%s\n' "$*"; }
 python3() {
     printf 'attempt_tick=%s\n' "$ticks" >&2
@@ -50,7 +51,7 @@ python3() {
 """
 # Commands run in a subshell; assertions in the mocked writer enforce readiness.
 setup = setup.replace("printf 'attempt_tick=%s\\n' \"$ticks\" >&2",
-                      '[ "$ticks" -ge 9 ] || { echo premature_write; return 1; }')
+                      '[ "$ticks" -ge 10 ] || { echo premature_write; return 1; }')
 def replay(stubs=""):
     result = subprocess.run(["bash", "-u", "-s"],
         input=setup + "\n" + stubs + "\n" + worker +
@@ -66,6 +67,7 @@ assert "synchronizacja pominięta" in replay(
 assert "synchronizacja pominięta" in replay(
     "python3() { echo 'Nie znaleziono karty'; return 1; }")
 assert replay("SUPERVISOR_TOKEN=") == ""
+assert "próby synchronizacji=0" in replay("bridge_disk_versions_match() { return 1; }")
 
 
 # 3.3.7: exercise the actual HTTP probe and restart detector.
@@ -75,6 +77,9 @@ detector = text[probe_start:probe_end]
 setup_probe = r"""
 SUPERVISOR_TOKEN=test
 REQUIRED_PACKAGE_VERSION=3.3.7
+APP_VERSION=3.3.7
+BRIDGE_EXTERNAL_MARKER=/nonexistent-sbc5-test
+bridge_disk_versions_match() { return 0; }
 RESTART_STATE_FILE=/nonexistent-sbc5-test
 POST_UPDATE_STATE_FILE=/nonexistent-sbc5-test
 clear_completed_host_restart() { :; }
@@ -139,5 +144,35 @@ with tempfile.TemporaryDirectory() as td:
     assert post.exists()
     assert pending_probe("200", '{"state":"3.3.7"}') == "false:none:3.3.7"
     assert not post.exists()
+
+
+# 3.3.8: test actual on-disk version parsing and audit de-duplication.
+audit_start = text.index("bridge_version_on_disk() {")
+audit_end = text.index("restart_prompt_owned_by_hacs() {", audit_start)
+audit = text[audit_start:audit_end]
+with tempfile.TemporaryDirectory() as td:
+    root = Path(td)
+    manifest = root / "manifest.json"
+    code = root / "const.py"
+    marker_file = root / ".hacs_managed"
+    marker_file.touch()
+    def audit_case(manifest_version, code_version, runtime, expected):
+        manifest.write_text(json.dumps({"version": manifest_version}))
+        code.write_text(f'APP_VERSION = "{code_version}"\n')
+        result = subprocess.run(["bash", "-u", "-s"], input=
+            f"BRIDGE_DEST_DIR={shlex.quote(td)}\nBRIDGE_EXTERNAL_MARKER={shlex.quote(str(marker_file))}\n"
+            'APP_VERSION=3.3.8\nREQUIRED_PACKAGE_VERSION=3.3.8\nlog() { echo "$*"; }\n'
+            + audit + f"\nbridge_version_audit {shlex.quote(runtime)}\nbridge_version_audit {shlex.quote(runtime)}\n",
+            text=True, capture_output=True, check=True, timeout=10)
+        assert result.stdout.count("Bridge Version Audit:") == 1, result.stdout
+        assert f"status={expected};" in result.stdout, result.stdout
+        assert json.loads(manifest.read_text())["version"] == manifest_version
+        assert code.read_text() == f'APP_VERSION = "{code_version}"\n'
+    audit_case("3.3.8", "3.3.8", "3.3.8", "versions_match")
+    audit_case("3.3.7", "3.3.8", "3.3.8", "disk_mixed")
+    audit_case("3.3.7", "3.3.7", "3.3.8", "disk_version_mismatch")
+    audit_case("3.3.8", "3.3.8", "3.3.7", "runtime_version_mismatch")
+    audit_case("3.3.8", "3.3.8", "unknown", "runtime_unknown")
+    audit_case("3.3.8", "", "3.3.8", "disk_unknown")
 
 print("restart-manager HACS handoff hotfix: PASS")
