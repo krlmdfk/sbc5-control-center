@@ -53,6 +53,15 @@ cards:
       style: |
         /* Update Card v3.1.32 */
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 78px;
           border-radius: 19px;
           border: 1px solid rgba(0,188,255,.32);
@@ -122,6 +131,15 @@ cards:
               card_mod:
                 style: |
                   ha-card {
+                    --primary-text-color: #F1F5F9;
+                    --secondary-text-color: #CBD5E1;
+                    --disabled-text-color: #94A3B8;
+                    --card-primary-color: #F1F5F9;
+                    --card-secondary-color: #CBD5E1;
+                    --tile-primary-text-color: #F1F5F9;
+                    --tile-secondary-text-color: #CBD5E1;
+                    --ha-card-header-color: #F1F5F9;
+                    color: var(--primary-text-color);
                     min-height: 66px;
                     height: auto !important;
                     border-radius: 15px;
@@ -210,6 +228,15 @@ cards:
               card_mod:
                 style: |
                   ha-card {
+                    --primary-text-color: #F1F5F9;
+                    --secondary-text-color: #CBD5E1;
+                    --disabled-text-color: #94A3B8;
+                    --card-primary-color: #F1F5F9;
+                    --card-secondary-color: #CBD5E1;
+                    --tile-primary-text-color: #F1F5F9;
+                    --tile-secondary-text-color: #CBD5E1;
+                    --ha-card-header-color: #F1F5F9;
+                    color: var(--primary-text-color);
                     min-height: 66px;
                     height: auto !important;
                     border-radius: 15px;
@@ -309,6 +336,15 @@ cards:
               card_mod:
                 style: |
                   ha-card {
+                    --primary-text-color: #F1F5F9;
+                    --secondary-text-color: #CBD5E1;
+                    --disabled-text-color: #94A3B8;
+                    --card-primary-color: #F1F5F9;
+                    --card-secondary-color: #CBD5E1;
+                    --tile-primary-text-color: #F1F5F9;
+                    --tile-secondary-text-color: #CBD5E1;
+                    --ha-card-header-color: #F1F5F9;
+                    color: var(--primary-text-color);
                     min-height: 62px;
                     height: auto !important;
                     border-radius: 15px;
@@ -375,6 +411,15 @@ cards:
               card_mod:
                 style: |
                   ha-card {
+                    --primary-text-color: #F1F5F9;
+                    --secondary-text-color: #CBD5E1;
+                    --disabled-text-color: #94A3B8;
+                    --card-primary-color: #F1F5F9;
+                    --card-secondary-color: #CBD5E1;
+                    --tile-primary-text-color: #F1F5F9;
+                    --tile-secondary-text-color: #CBD5E1;
+                    --ha-card-header-color: #F1F5F9;
+                    color: var(--primary-text-color);
                     min-height: 62px;
                     height: auto !important;
                     border-radius: 15px;
@@ -475,6 +520,15 @@ cards:
             card_mod:
               style: |
                 ha-card {
+                  --primary-text-color: #F1F5F9;
+                  --secondary-text-color: #CBD5E1;
+                  --disabled-text-color: #94A3B8;
+                  --card-primary-color: #F1F5F9;
+                  --card-secondary-color: #CBD5E1;
+                  --tile-primary-text-color: #F1F5F9;
+                  --tile-secondary-text-color: #CBD5E1;
+                  --ha-card-header-color: #F1F5F9;
+                  color: var(--primary-text-color);
                   min-height: 68px;
                   height: auto !important;
                   border-radius: 16px;
@@ -543,6 +597,15 @@ cards:
             card_mod:
               style: |
                 ha-card {
+                  --primary-text-color: #F1F5F9;
+                  --secondary-text-color: #CBD5E1;
+                  --disabled-text-color: #94A3B8;
+                  --card-primary-color: #F1F5F9;
+                  --card-secondary-color: #CBD5E1;
+                  --tile-primary-text-color: #F1F5F9;
+                  --tile-secondary-text-color: #CBD5E1;
+                  --ha-card-header-color: #F1F5F9;
+                  color: var(--primary-text-color);
                   min-height: 66px;
                   height: auto !important;
                   border-radius: 15px;
@@ -615,6 +678,15 @@ cards:
             card_mod:
               style: |
                 ha-card {
+                  --primary-text-color: #F1F5F9;
+                  --secondary-text-color: #CBD5E1;
+                  --disabled-text-color: #94A3B8;
+                  --card-primary-color: #F1F5F9;
+                  --card-secondary-color: #CBD5E1;
+                  --tile-primary-text-color: #F1F5F9;
+                  --tile-secondary-text-color: #CBD5E1;
+                  --ha-card-header-color: #F1F5F9;
+                  color: var(--primary-text-color);
                   min-height: 66px;
                   height: auto !important;
                   border-radius: 15px;
@@ -665,6 +737,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 min-height: 54px;
                 height: auto !important;
                 border-radius: 14px;

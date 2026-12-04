@@ -53,6 +53,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 74px;
           border-radius: 19px;
           border: 1px solid rgba(0,188,255,.32);
@@ -138,6 +147,15 @@ cards:
         card_mod:
           style: |
             ha-card {
+              --primary-text-color: #F1F5F9;
+              --secondary-text-color: #CBD5E1;
+              --disabled-text-color: #94A3B8;
+              --card-primary-color: #F1F5F9;
+              --card-secondary-color: #CBD5E1;
+              --tile-primary-text-color: #F1F5F9;
+              --tile-secondary-text-color: #CBD5E1;
+              --ha-card-header-color: #F1F5F9;
+              color: var(--primary-text-color);
               min-height: 68px;
               height: auto !important;
               border-radius: 15px;
@@ -219,6 +237,15 @@ cards:
         card_mod:
           style: |
             ha-card {
+              --primary-text-color: #F1F5F9;
+              --secondary-text-color: #CBD5E1;
+              --disabled-text-color: #94A3B8;
+              --card-primary-color: #F1F5F9;
+              --card-secondary-color: #CBD5E1;
+              --tile-primary-text-color: #F1F5F9;
+              --tile-secondary-text-color: #CBD5E1;
+              --ha-card-header-color: #F1F5F9;
+              color: var(--primary-text-color);
               min-height: 68px;
               height: auto !important;
               border-radius: 15px;
@@ -301,6 +328,15 @@ cards:
         card_mod:
           style: |
             ha-card {
+              --primary-text-color: #F1F5F9;
+              --secondary-text-color: #CBD5E1;
+              --disabled-text-color: #94A3B8;
+              --card-primary-color: #F1F5F9;
+              --card-secondary-color: #CBD5E1;
+              --tile-primary-text-color: #F1F5F9;
+              --tile-secondary-text-color: #CBD5E1;
+              --ha-card-header-color: #F1F5F9;
+              color: var(--primary-text-color);
               min-height: 68px;
               height: auto !important;
               border-radius: 15px;
@@ -381,6 +417,15 @@ cards:
         card_mod:
           style: |
             ha-card {
+              --primary-text-color: #F1F5F9;
+              --secondary-text-color: #CBD5E1;
+              --disabled-text-color: #94A3B8;
+              --card-primary-color: #F1F5F9;
+              --card-secondary-color: #CBD5E1;
+              --tile-primary-text-color: #F1F5F9;
+              --tile-secondary-text-color: #CBD5E1;
+              --ha-card-header-color: #F1F5F9;
+              color: var(--primary-text-color);
               min-height: 68px;
               height: auto !important;
               border-radius: 15px;
@@ -466,6 +511,15 @@ cards:
         card_mod:
           style: |
             ha-card {
+              --primary-text-color: #F1F5F9;
+              --secondary-text-color: #CBD5E1;
+              --disabled-text-color: #94A3B8;
+              --card-primary-color: #F1F5F9;
+              --card-secondary-color: #CBD5E1;
+              --tile-primary-text-color: #F1F5F9;
+              --tile-secondary-text-color: #CBD5E1;
+              --ha-card-header-color: #F1F5F9;
+              color: var(--primary-text-color);
               min-height: 68px;
               height: auto !important;
               border-radius: 15px;
@@ -549,6 +603,15 @@ cards:
         card_mod:
           style: |
             ha-card {
+              --primary-text-color: #F1F5F9;
+              --secondary-text-color: #CBD5E1;
+              --disabled-text-color: #94A3B8;
+              --card-primary-color: #F1F5F9;
+              --card-secondary-color: #CBD5E1;
+              --tile-primary-text-color: #F1F5F9;
+              --tile-secondary-text-color: #CBD5E1;
+              --ha-card-header-color: #F1F5F9;
+              color: var(--primary-text-color);
               min-height: 68px;
               height: auto !important;
               border-radius: 15px;
@@ -654,8 +717,13 @@ cards:
         decimals: 0
         apex_config:
           tickAmount: 5
+          labels:
+            style:
+              colors: ["#CBD5E1"]
           title:
             text: °C
+            style:
+              color: "#CBD5E1"
 
       - id: pwm
         opposite: true
@@ -664,8 +732,13 @@ cards:
         decimals: 0
         apex_config:
           tickAmount: 5
+          labels:
+            style:
+              colors: ["#CBD5E1"]
           title:
             text: "%"
+            style:
+              color: "#CBD5E1"
 
     series:
       - entity: sensor.sbc5_cpu_temperature
@@ -698,6 +771,7 @@ cards:
 
     apex_config:
       chart:
+        foreColor: "#CBD5E1"
         height: 230
         toolbar:
           show: false
@@ -709,6 +783,8 @@ cards:
         position: top
         horizontalAlign: right
         fontSize: 11px
+        labels:
+          colors: "#CBD5E1"
 
       stroke:
         curve: smooth
@@ -732,12 +808,14 @@ cards:
           format: HH:mm
           style:
             fontSize: 10px
+            colors: "#CBD5E1"
         axisBorder:
           show: false
         axisTicks:
           show: false
 
       tooltip:
+        theme: dark
         enabled: true
         shared: true
         x:
@@ -746,6 +824,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 260px;
           border-radius: 16px;
           border: 1px solid rgba(0,188,255,.15);
@@ -804,6 +891,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 70px;
           border-radius: 16px;
           border: 1px solid rgba(0,188,255,.26);
@@ -832,6 +928,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 border-radius: 15px;
                 border: 1px solid rgba(125,190,220,.16);
                 background: rgba(15,28,35,.96);
@@ -856,6 +961,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 min-height: 62px;
                 border-radius: 15px;
                 border: 1px solid rgba(0,220,255,.30);
@@ -887,6 +1001,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 68px;
           border-radius: 16px;
           border: 1px solid rgba(0,188,255,.24);
@@ -923,6 +1046,24 @@ cards:
           icon_color: cyan
           layout: horizontal
           tap_action: {action: more-info}
+          card_mod:
+            style: |
+              ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
+                min-height: 66px;
+                border-radius: 14px;
+                border: 1px solid rgba(125,190,220,.13);
+                background: linear-gradient(145deg, rgba(24,33,40,.96), rgba(14,22,28,.96));
+                box-shadow: none;
+              }
         - type: custom:mushroom-template-card
           entity: sensor.sbc5_cpu_core_1_frequency
           primary: Rdzeń 1
@@ -932,6 +1073,24 @@ cards:
           icon_color: cyan
           layout: horizontal
           tap_action: {action: more-info}
+          card_mod:
+            style: |
+              ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
+                min-height: 66px;
+                border-radius: 14px;
+                border: 1px solid rgba(125,190,220,.13);
+                background: linear-gradient(145deg, rgba(24,33,40,.96), rgba(14,22,28,.96));
+                box-shadow: none;
+              }
         - type: custom:mushroom-template-card
           entity: sensor.sbc5_cpu_core_2_frequency
           primary: Rdzeń 2
@@ -941,6 +1100,24 @@ cards:
           icon_color: cyan
           layout: horizontal
           tap_action: {action: more-info}
+          card_mod:
+            style: |
+              ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
+                min-height: 66px;
+                border-radius: 14px;
+                border: 1px solid rgba(125,190,220,.13);
+                background: linear-gradient(145deg, rgba(24,33,40,.96), rgba(14,22,28,.96));
+                box-shadow: none;
+              }
         - type: custom:mushroom-template-card
           entity: sensor.sbc5_cpu_core_3_frequency
           primary: Rdzeń 3
@@ -950,6 +1127,24 @@ cards:
           icon_color: cyan
           layout: horizontal
           tap_action: {action: more-info}
+          card_mod:
+            style: |
+              ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
+                min-height: 66px;
+                border-radius: 14px;
+                border: 1px solid rgba(125,190,220,.13);
+                background: linear-gradient(145deg, rgba(24,33,40,.96), rgba(14,22,28,.96));
+                box-shadow: none;
+              }
       card_mod:
         style: |
           #root {
@@ -957,13 +1152,6 @@ cards:
             gap: 8px !important;
           }
           #root > * { min-width: 0 !important; }
-          mushroom-template-card$ ha-card {
-            min-height: 66px;
-            border-radius: 14px;
-            border: 1px solid rgba(125,190,220,.13);
-            background: linear-gradient(145deg, rgba(24,33,40,.96), rgba(14,22,28,.96));
-            box-shadow: none;
-          }
 
   # ============================================================
   # GPU / V3D / ISP — wybór presetu z karty
@@ -1008,6 +1196,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 70px; border-radius: 16px; border: 1px solid rgba(0,188,255,.26);
           background: linear-gradient(145deg, rgba(17,39,49,.97), rgba(10,25,32,.97));
           box-shadow: none; padding: 5px 7px !important;
@@ -1032,7 +1229,7 @@ cards:
           secondary_info: none
           card_mod:
             style: |
-              ha-card { border-radius: 15px; border: 1px solid rgba(125,190,220,.16); background: rgba(15,28,35,.96); box-shadow: none; }
+              ha-card { --primary-text-color: #F1F5F9; --secondary-text-color: #CBD5E1; --disabled-text-color: #94A3B8; --card-primary-color: #F1F5F9; --card-secondary-color: #CBD5E1; --tile-primary-text-color: #F1F5F9; --tile-secondary-text-color: #CBD5E1; --ha-card-header-color: #F1F5F9; color: var(--primary-text-color); border-radius: 15px; border: 1px solid rgba(125,190,220,.16); background: rgba(15,28,35,.96); box-shadow: none; }
 
         - type: grid
           columns: 2
@@ -1055,7 +1252,7 @@ cards:
                   text: Profil zostanie zapisany do Config Managera. Jeśli config.txt ulegnie zmianie, wymagany będzie pełny restart Raspberry Pi 5.
               card_mod:
                 style: |
-                  ha-card { min-height: 68px; border-radius: 15px; border: 1px solid rgba(0,220,255,.30); background: linear-gradient(145deg, rgba(13,43,53,.96), rgba(8,26,33,.96)); box-shadow: none; }
+                  ha-card { --primary-text-color: #F1F5F9; --secondary-text-color: #CBD5E1; --disabled-text-color: #94A3B8; --card-primary-color: #F1F5F9; --card-secondary-color: #CBD5E1; --tile-primary-text-color: #F1F5F9; --tile-secondary-text-color: #CBD5E1; --ha-card-header-color: #F1F5F9; color: var(--primary-text-color); min-height: 68px; border-radius: 15px; border: 1px solid rgba(0,220,255,.30); background: linear-gradient(145deg, rgba(13,43,53,.96), rgba(8,26,33,.96)); box-shadow: none; }
                   .primary, .secondary { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
             - type: custom:mushroom-template-card
               primary: Ustawienia zaawansowane
@@ -1068,7 +1265,7 @@ cards:
                 navigation_path: /config/apps
               card_mod:
                 style: |
-                  ha-card { min-height: 68px; border-radius: 15px; border: 1px solid rgba(125,190,220,.16); background: rgba(15,28,35,.96); box-shadow: none; }
+                  ha-card { --primary-text-color: #F1F5F9; --secondary-text-color: #CBD5E1; --disabled-text-color: #94A3B8; --card-primary-color: #F1F5F9; --card-secondary-color: #CBD5E1; --tile-primary-text-color: #F1F5F9; --tile-secondary-text-color: #CBD5E1; --ha-card-header-color: #F1F5F9; color: var(--primary-text-color); min-height: 68px; border-radius: 15px; border: 1px solid rgba(125,190,220,.16); background: rgba(15,28,35,.96); box-shadow: none; }
                   .primary, .secondary { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
           card_mod:
             style: |
@@ -1299,6 +1496,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 56px;
           height: auto !important;
           border-radius: 14px;
@@ -1391,6 +1597,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 56px;
           height: auto !important;
           border-radius: 14px;
@@ -1490,6 +1705,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 56px;
           height: auto !important;
           border-radius: 14px;
@@ -1556,6 +1780,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           border-radius: 16px;
           border: 1px solid rgba(0,188,255,.32);
           background: linear-gradient(145deg, rgba(18,35,43,.98), rgba(10,20,26,.98));
@@ -1599,6 +1832,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 72px;
           height: auto !important;
           border-radius: 16px;
@@ -2000,6 +2242,15 @@ cards:
             card_mod:
               style: |
                 ha-card {
+                  --primary-text-color: #F1F5F9;
+                  --secondary-text-color: #CBD5E1;
+                  --disabled-text-color: #94A3B8;
+                  --card-primary-color: #F1F5F9;
+                  --card-secondary-color: #CBD5E1;
+                  --tile-primary-text-color: #F1F5F9;
+                  --tile-secondary-text-color: #CBD5E1;
+                  --ha-card-header-color: #F1F5F9;
+                  color: var(--primary-text-color);
                   min-height: 310px !important;
                   width: 100% !important;
                   max-width: 100% !important;
@@ -2408,6 +2659,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 min-height: 56px;
                 height: auto !important;
                 border-radius: 14px;
@@ -2482,6 +2742,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 min-height: 56px;
                 height: auto !important;
                 border-radius: 14px;
@@ -2562,6 +2831,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 min-height: 56px;
                 height: auto !important;
                 border-radius: 14px;
@@ -2664,6 +2942,15 @@ cards:
           card_mod:
             style: |
               ha-card {
+                --primary-text-color: #F1F5F9;
+                --secondary-text-color: #CBD5E1;
+                --disabled-text-color: #94A3B8;
+                --card-primary-color: #F1F5F9;
+                --card-secondary-color: #CBD5E1;
+                --tile-primary-text-color: #F1F5F9;
+                --tile-secondary-text-color: #CBD5E1;
+                --ha-card-header-color: #F1F5F9;
+                color: var(--primary-text-color);
                 min-height: 56px;
                 height: auto !important;
                 border-radius: 14px;
@@ -2751,6 +3038,15 @@ cards:
               card_mod:
                 style: |
                   ha-card {
+                    --primary-text-color: #F1F5F9;
+                    --secondary-text-color: #CBD5E1;
+                    --disabled-text-color: #94A3B8;
+                    --card-primary-color: #F1F5F9;
+                    --card-secondary-color: #CBD5E1;
+                    --tile-primary-text-color: #F1F5F9;
+                    --tile-secondary-text-color: #CBD5E1;
+                    --ha-card-header-color: #F1F5F9;
+                    color: var(--primary-text-color);
                     min-height: 68px;
                     height: auto !important;
                     border-radius: 14px;
@@ -2843,6 +3139,15 @@ cards:
               card_mod:
                 style: |
                   ha-card {
+                    --primary-text-color: #F1F5F9;
+                    --secondary-text-color: #CBD5E1;
+                    --disabled-text-color: #94A3B8;
+                    --card-primary-color: #F1F5F9;
+                    --card-secondary-color: #CBD5E1;
+                    --tile-primary-text-color: #F1F5F9;
+                    --tile-secondary-text-color: #CBD5E1;
+                    --ha-card-header-color: #F1F5F9;
+                    color: var(--primary-text-color);
                     min-height: 68px;
                     height: auto !important;
                     border-radius: 14px;
@@ -2963,6 +3268,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 56px;
           height: auto !important;
           border-radius: 14px;
@@ -3051,6 +3365,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 56px;
           height: auto !important;
           border-radius: 14px;
@@ -3146,6 +3469,15 @@ cards:
     card_mod:
       style: |
         ha-card {
+          --primary-text-color: #F1F5F9;
+          --secondary-text-color: #CBD5E1;
+          --disabled-text-color: #94A3B8;
+          --card-primary-color: #F1F5F9;
+          --card-secondary-color: #CBD5E1;
+          --tile-primary-text-color: #F1F5F9;
+          --tile-secondary-text-color: #CBD5E1;
+          --ha-card-header-color: #F1F5F9;
+          color: var(--primary-text-color);
           min-height: 56px;
           height: auto !important;
           border-radius: 14px;
@@ -3220,6 +3552,15 @@ cards:
       card_mod:
         style: |
           ha-card {
+            --primary-text-color: #F1F5F9;
+            --secondary-text-color: #CBD5E1;
+            --disabled-text-color: #94A3B8;
+            --card-primary-color: #F1F5F9;
+            --card-secondary-color: #CBD5E1;
+            --tile-primary-text-color: #F1F5F9;
+            --tile-secondary-text-color: #CBD5E1;
+            --ha-card-header-color: #F1F5F9;
+            color: var(--primary-text-color);
             min-height: 54px;
             border-radius: 14px;
             border: 1px solid rgba(255,165,0,.28);

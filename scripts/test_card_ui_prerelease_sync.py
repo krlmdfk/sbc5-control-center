@@ -64,6 +64,8 @@ def main() -> None:
         for source, target in scenarios:
             test_normalization(module, source, target)
     print("Card UI prerelease synchronization: PASS")
+    from test_dashboard_theme_contrast import main as test_theme_contrast
+    test_theme_contrast()
 
 
 if __name__ == "__main__":
