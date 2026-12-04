@@ -49,9 +49,13 @@ def check(root):
             assert apex["tooltip"]["theme"] == "dark"
     return count
 
-if __name__ == "__main__":
+def main():
     for json_path, yaml_path in PAIRS:
         json_count = check(json.loads(json_path.read_text(encoding="utf-8")))
         yaml_count = check(yaml.safe_load(yaml_path.read_text(encoding="utf-8")))
         assert json_count == yaml_count and json_count > 0, (json_path, json_count, yaml_count)
         print(f"{json_path.name}: {json_count} dark cards checked in both formats")
+
+
+if __name__ == "__main__":
+    main()
