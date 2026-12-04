@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.8 — 2026-12-04
+
+### English
+
+#### Changed
+
+- Fixed dashboard readability, card contrast and chart colors in light and dark Home Assistant themes.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Poprawiono czytelność dashboardu, kontrast kafelków oraz kolorystykę wykresów w jasnym i ciemnym motywie Home Assistant.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.7 — 2026-12-01
 
 ### English

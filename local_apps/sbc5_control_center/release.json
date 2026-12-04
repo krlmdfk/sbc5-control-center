@@ -1,14 +1,14 @@
 {
-  "version": "3.3.7",
-  "release_date": "2026-12-01",
+  "version": "3.3.8",
+  "release_date": "2026-12-04",
   "restart_required": "home_assistant",
-  "summary": "Improved HA restart recovery and YAML dashboard synchronization, added Adaptive Curve Observe and enhanced AI Medium/High diagnostics. Existing cooling safety limits remain unchanged.",
-  "package_version": "3.3.7",
-  "card_ui_version": "3.3.7",
+  "summary": "Fixed dashboard readability, card contrast and chart colors in light and dark Home Assistant themes.",
+  "package_version": "3.3.8",
+  "card_ui_version": "3.3.8",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Usprawniono obsługę restartów HA i synchronizację karty YAML, dodano Adaptive Curve Observe oraz rozszerzono diagnostykę AI Medium/High. Zachowano dotychczasowe zabezpieczenia chłodzenia."
+  "summary_pl": "Poprawiono czytelność dashboardu, kontrast kafelków oraz kolorystykę wykresów w jasnym i ciemnym motywie Home Assistant."
 }
