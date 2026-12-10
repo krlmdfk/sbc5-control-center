@@ -63,7 +63,8 @@ guard = raw[guard_start:guard_end]
 
 def replay(current, request, curve, error, ceiling, *, action="normal",
            mode="automatic", reentry="false", last_direction="up", hold=2,
-           critical_hold="false", return_hold=False, recovering="false", return_recovery=False):
+           critical_hold="false", return_hold=False, recovering="false", return_recovery=False,
+           trend=500, quality="good"):
     values = {
         "controller_state": current, "desired": request, "curve_state": curve,
         "error": error, "recorded_ceiling": ceiling, "action": action,
@@ -71,7 +72,7 @@ def replay(current, request, curve, error, ceiling, *, action="normal",
         "max_state": 100, "min_run_floor": 20, "adaptive_trim_limit": 12,
         "AI_COOLING_ASSIST_LIMIT_PCT": 5, "acoustic_ceiling": 100,
         "temp_milli": 49000 + error, "temp_control_milli": 49000 + error,
-        "thermal_trend_fused_milli": 500, "thermal_signal_quality": "good",
+        "thermal_trend_fused_milli": trend, "thermal_signal_quality": quality,
         "slew_up_step": 3, "slew_down_step": 4, "slew_fast_down_step": 5,
         "thermal_fast_delta": 5000, "thermal_critical_delta": 7000,
         "thermal_fast_up_step": 8, "thermal_critical_up_step": 12,
@@ -110,6 +111,27 @@ assert pwm == 86 and budget == 86 and "thermal_fast" in action, (pwm, action, bu
 assert replay(94, 100, 90, 8300, 82, action="safety_max")[0] == 100
 assert replay(94, 97, 85, 7500, 82, mode="manual")[2] == 100
 assert replay(94, 97, 85, 7500, 82, reentry="true")[2] == 100
+
+# 3.3.9 candidate: replay the two warming fast-path events from logs-29.
+# With the acoustic cap bypassed, normal curve corridor and slew still apply.
+for case, trend, expected in [
+    ((90, 91, 79, 6500, 82), 2253, 91),
+    ((80, 87, 75, 5900, 82), 2097, 87),
+    ((70, 95, 78, 5500, 82), 2000, 78),
+]:
+    pwm, reason, budget = replay(*case, trend=trend)
+    assert (pwm, budget) == (expected, 100), (case, pwm, reason, budget)
+    assert "fast_thermal_priority" in reason and "thermal_fast" in reason
+# A falling or flat trend, a below-fast error, or poor signal quality must
+# not activate this new relative fast-path override.
+for error, trend, quality in [(6500, -1000, "good"), (6500, 999, "good"),
+                               (4999, 2253, "good"), (6500, 2253, "spike_filtered")]:
+    _, reason, budget = replay(90, 91, 79, error, 82, trend=trend, quality=quality)
+    assert budget == 82 and "fast_thermal_priority" not in reason
+for mode, reentry in [("manual", "false"), ("automatic", "true")]:
+    _, reason, _ = replay(90, 91, 79, 6500, 82, trend=2253, mode=mode, reentry=reentry)
+    assert "fast_thermal_priority" not in reason
+assert replay(90, 100, 79, 7500, 82, trend=2253, action="safety_max")[0] == 100
 
 # 3.3.3 hysteresis: enter at +7 C, hold through +6.9/+6.6 C,
 # release at +6.5 C, and do not re-enter until +7 C.
