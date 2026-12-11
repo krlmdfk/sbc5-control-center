@@ -120,6 +120,9 @@ assert "floor=1pp base=0pp effective=1pp qualified=120s reason=qualified" in dia
 assert "floor=4pp base=0pp effective=4pp qualified=300s reason=ceiling" in diagnostics[5]
 assert "reason=at_or_below_target" in diagnostics[6]
 assert "reason=quality" in diagnostics[7]
+assert "v2_blocker=window" in diagnostics[0]
+assert "v2_blocker=ready" in diagnostics[5]
+assert "v2_blocker=context" in diagnostics[7] or "v2_blocker=window" in diagnostics[7]
 assert bias_results[:12] == ["0:0"] * 12
 assert bias_results[12] == "1:1"
 assert bias_results[18] == "2:2"

@@ -231,12 +231,26 @@ def patch(text: str) -> str:
       fi
       curve_obs_last="$steady_now"; curve_obs_target="$target_milli"; curve_obs_prev="$curve_obs_ok"
     fi
+    # 3.3.9: explain shadow readiness without changing the existing gates.
+    # Masking is orthogonal to readiness; report the gate that failed first.
+    shadow_blocker=ready
+    if [ "$COOLING_CONTROL_MODE" != "automatic" ] || [ "$reentry_cycle" = "true" ] ||
+       [ "$action" = "safety_max" ]; then
+      shadow_blocker=context
+    elif [ "$shadow_window" -lt 180 ]; then shadow_blocker=window
+    elif [ "$thermal_signal_quality" != "good" ]; then shadow_blocker=quality
+    elif [ "$error" -lt 800 ] || [ "$error" -ge 2000 ] ||
+         [ "$temp_milli" -lt $((target_milli + 800)) ]; then shadow_blocker=temperature
+    elif [ "$thermal_trend_fused_milli" -lt -400 ] ||
+         [ "$thermal_trend_fused_milli" -gt 400 ]; then shadow_blocker=trend
+    elif [ "$shadow_good" -lt 126 ]; then shadow_blocker=history
+    fi
     # 3.3.5: observe qualification even if PWM is unchanged or normal trim masks the floor.
     steady_elapsed=0
     [ "$steady_since" -ge 0 ] && steady_elapsed=$((steady_now - steady_since))
     if [ "$steady_log_tick" -lt 0 ] || [ "$steady_now" -lt "$steady_log_tick" ] ||
        [ $((steady_now - steady_log_tick)) -ge 60 ]; then
-      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked} v2_sat=${shadow_sat} v2_sat_seconds=${shadow_sat_seconds}s curve_window=${curve_obs_elapsed}s curve_warm_sat=${curve_obs_sat}s curve_review=${curve_obs_review}."
+      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked} v2_sat=${shadow_sat} v2_sat_seconds=${shadow_sat_seconds}s curve_window=${curve_obs_elapsed}s curve_warm_sat=${curve_obs_sat}s curve_review=${curve_obs_review} v2_blocker=${shadow_blocker}."
       steady_log_tick="$steady_now"
     fi
     if [ "$action" = "safety_max" ]; then
