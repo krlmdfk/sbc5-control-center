@@ -88,7 +88,20 @@ def patch(text: str) -> str:
          [ "$error" -lt "$thermal_critical_delta" ] 2>/dev/null; then
         action="${action}_critical_acoustic_hold"
       fi
+      # 3.3.9 candidate: confirmed positive fused trend on the existing
+      # fast thermal path takes priority over the optional acoustic cap.
+      # Do not change critical hysteresis, actuator slew or absolute safety.
       if [ "$COOLING_CONTROL_MODE" = "automatic" ] && [ "$reentry_cycle" != "true" ] &&
+         [ "$error" -ge "$thermal_fast_delta" ] 2>/dev/null &&
+         [ "$error" -lt "$thermal_critical_delta" ] 2>/dev/null &&
+         [ "${critical_acoustic_hold:-false}" != "true" ] &&
+         [[ "${thermal_trend_fused_milli:-}" =~ ^-?[0-9]+$ ]] &&
+         [ "$thermal_trend_fused_milli" -ge 1000 ] &&
+         { [ "${thermal_signal_quality:-unknown}" = "good" ] ||
+           [ "${thermal_signal_quality:-unknown}" = "transient" ]; }; then
+        acoustic_ceiling="$max_state"
+        action="${action}_fast_thermal_priority"
+      elif [ "$COOLING_CONTROL_MODE" = "automatic" ] && [ "$reentry_cycle" != "true" ] &&
          [ "$error" -lt "$thermal_critical_delta" ] 2>/dev/null &&
          [ "${critical_acoustic_hold:-false}" != "true" ]; then
         acoustic_ceiling="$max_state"
