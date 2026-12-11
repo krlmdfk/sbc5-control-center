@@ -123,6 +123,22 @@ for confidence, mae in ((54, 3.12), (79, 1.2), (83, 1.31)):
         average_mae=mae, hot_transition_confirmed=True)
     assert result["forecast_lag_attack_c"] == 0
 
+# 3.3.9: earlier response to confirmed upward lag. Do not accumulate the
+# attack into the baseline, promote the fast path, or weaken quality gates.
+for lag, expected in ((2.49, 0.0), (2.50, 1.25), (2.90, 1.45), (3.0, 1.5), (7.0, 1.5)):
+    for confirmed in (False, True):
+        state = {}
+        for _ in range(3):
+            sample(state, 49.0)
+        result = policy.stabilize_forecast(
+            state, raw_forecast=49.0 + lag, target=49.0,
+            confidence=83, average_mae=1.2, hot_transition_confirmed=confirmed)
+        assert abs(result["forecast_lag_attack_c"] - (expected if confirmed else 0.0)) < 0.001, result
+        assert result["ema_baseline_forecast_c"] == 49.0
+        assert result["fast_path"] is False
+        assert policy.decide(predictor=p, target=49., temp=50.1, slope=0.3,
+                             mode="active", max_delta=2, stability=result)["requested_delta_pp"] == 0
+
 runtime = (path.parent / "ai_cooling_v5_2.py").read_text(encoding="utf-8")
 assert runtime.index("gate_mode, gate_reason, max_delta = policy.gate(") < runtime.index("hot_transition = (")
 assert 'str(status.get("state")) == "assist"' in runtime
