@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.9 — 2026-12-11
+
+### English
+
+#### Changed
+
+- Improved thermal control, faster forecast response, optimized AI logging and enhanced Steady Bias diagnostics.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Usprawniono regulację temperatury, przyspieszono reakcję predyktora, zoptymalizowano logowanie AI i rozszerzono diagnostykę Steady Bias.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.8 — 2026-12-04
 
 ### English

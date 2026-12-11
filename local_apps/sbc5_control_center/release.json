@@ -1,14 +1,14 @@
 {
-  "version": "3.3.8",
-  "release_date": "2026-12-04",
+  "version": "3.3.9",
+  "release_date": "2026-12-11",
   "restart_required": "home_assistant",
-  "summary": "Fixed dashboard readability, card contrast and chart colors in light and dark Home Assistant themes.",
-  "package_version": "3.3.8",
-  "card_ui_version": "3.3.8",
+  "summary": "Improved thermal control, faster forecast response, optimized AI logging and enhanced Steady Bias diagnostics.",
+  "package_version": "3.3.9",
+  "card_ui_version": "3.3.9",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Poprawiono czytelność dashboardu, kontrast kafelków oraz kolorystykę wykresów w jasnym i ciemnym motywie Home Assistant."
+  "summary_pl": "Usprawniono regulację temperatury, przyspieszono reakcję predyktora, zoptymalizowano logowanie AI i rozszerzono diagnostykę Steady Bias."
 }
