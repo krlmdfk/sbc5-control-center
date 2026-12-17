@@ -28,6 +28,9 @@ FORECAST_EMA_ALPHA = 0.35
 FORECAST_EMA_ALPHA_CONFIRMED = 0.65
 FORECAST_ACCELERATION_MIN_STEP_C = 1.0
 FORECAST_LAG_ATTACK_MIN_C = 2.5  # 3.3.9 candidate; confirmed upward lag only
+FORECAST_LAG_ATTACK_HIGH_QUALITY_MIN_C = 2.0
+FORECAST_LAG_ATTACK_HIGH_QUALITY_CONFIDENCE = 85
+FORECAST_LAG_ATTACK_HIGH_QUALITY_MAX_MAE_C = 1.0
 FORECAST_LAG_ATTACK_MAX_STEP_C = 1.5
 FORECAST_LAG_ATTACK_HORIZON_SPREAD_C = 1.5
 FORECAST_CONFIRM_CYCLES = 2
@@ -199,9 +202,14 @@ def stabilize_forecast(
     # Preserve the median/EMA baseline and require real measured corroboration.
     # Never accelerate downward release or promote the existing fast-path gate.
     lag_attack = 0.0
+    # 3.3.10: earlier bounded correction only with stronger model quality.
+    lag_threshold = FORECAST_LAG_ATTACK_MIN_C
+    if (confidence >= FORECAST_LAG_ATTACK_HIGH_QUALITY_CONFIDENCE
+            and average_mae <= FORECAST_LAG_ATTACK_HIGH_QUALITY_MAX_MAE_C):
+        lag_threshold = FORECAST_LAG_ATTACK_HIGH_QUALITY_MIN_C
     if (hot_transition_confirmed and confidence >= ACTIVE_MIN_CONFIDENCE
             and average_mae <= FORECAST_FAST_PATH_MAX_MAE_C
-            and raw_forecast - stable_forecast >= FORECAST_LAG_ATTACK_MIN_C):
+            and raw_forecast - stable_forecast >= lag_threshold):
         lag_attack = min(FORECAST_LAG_ATTACK_MAX_STEP_C,
                          0.5 * (raw_forecast - stable_forecast))
         stable_forecast += lag_attack
