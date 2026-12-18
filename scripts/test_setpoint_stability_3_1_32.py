@@ -139,7 +139,7 @@ assert 'steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1
 shadow_start_idx = patched.index("    # 3.3.6: shadow-only")
 shadow_end_idx = patched.index("    # 3.3.5: observe qualification", shadow_start_idx)
 shadow_block = patched[shadow_start_idx:shadow_end_idx]
-def shadow_replay(samples, *, saturation=False):
+def shadow_replay(samples, *, saturation=False, candidate=False):
     script = [shadow_init, "ADAPTIVE_PWM_INTERVAL_SECONDS=10",
               "adaptive_trim_limit=12", "desired=57", "adaptive_trim=2"]
     for now, good, target, trim, mode, action, reentry in samples:
@@ -151,6 +151,8 @@ def shadow_replay(samples, *, saturation=False):
             shadow_block,
             'printf "%s:%s:%s:%s:%s:%s:%s:%s\n" "$shadow_window" "$shadow_good" "$shadow_ready" "$shadow_masked" "$effective_trim" "$desired" "$adaptive_trim" "$action"'
         ])
+    if candidate:
+        script = [line.replace('"$shadow_ready"', '"$shadow_candidate_ready"') if line.startswith("printf") else line for line in script]
     if saturation:
         script = [line.replace('"$shadow_window" "$shadow_good"', '"$shadow_sat" "$shadow_sat_seconds"') if line.startswith("printf") else line for line in script]
     result = subprocess.run(["bash", "-u", "-s"], input="\n".join(script),
@@ -176,6 +178,18 @@ assert all(row.startswith("0:0:false:") for row in out[21:]), out[21:]
 # 120/180 seconds must not qualify even if current quality is good.
 out = shadow_replay([point(t, good=not (50 <= t < 110)) for t in range(0,181,10)])
 assert out[-1] == "180:120:false:false:2:57:2:normal", out[-1]
+# 3.3.10 candidate: 90 seconds qualifies only the parallel shadow diagnostic.
+for good_seconds, expected in ((80, "false"), (90, "true"), (120, "true")):
+    samples_candidate = [point(t, good=not (0 <= t < 180-good_seconds))
+                         for t in range(0,181,10)]
+    legacy = shadow_replay(samples_candidate)
+    candidate = shadow_replay(samples_candidate, candidate=True)
+    assert legacy[-1].startswith(f"180:{good_seconds}:false:"), legacy[-1]
+    assert candidate[-1].startswith(f"180:{good_seconds}:{expected}:"), candidate[-1]
+    assert candidate[-1].split(":")[3:] == legacy[-1].split(":")[3:]
+assert shadow_replay([point(t) for t in range(0,181,10)] +
+                     [point(190, good=False), point(200, mode="manual")],
+                     candidate=True)[-1].startswith("0:0:false:")
 # Irregular sampling is time-weighted; no credit for the first observation.
 out = shadow_replay([point(t) for t in (0, 20, 40, 60, 80, 100, 120, 140, 160, 180)])
 assert out[0].startswith("0:0:false:")
@@ -245,6 +259,20 @@ assert len(logs) == 2, logs
 assert "warm_saturated=1800s review=true" in logs[0]
 assert "warm_saturated=0s review=false" in logs[1]
 
+# 3.3.10: three consecutive 25% windows raise an independent advisory.
+rows, logs = curve_replay([curve_point(t, sat=int(t % 1800 < 450 and t < 5400))
+                           for t in range(0, 7201, 10)])
+assert len(logs) == 4, logs
+for idx, log_line in enumerate(logs):
+    assert "review=false" in log_line and "no_curve_write=true" in log_line
+    assert f"persistent_windows={(idx + 1) if idx < 3 else 0}/3" in log_line
+    assert f"persistent_review={'true' if idx == 2 else 'false'}" in log_line
+# An ownership/target reset must discard the two-window streak.
+before = [curve_point(t, sat=int(t % 1800 < 450)) for t in range(0,3601,10)]
+after = [curve_point(t, sat=int((t-3610) % 1800 < 450), target=50000)
+         for t in range(3610,5411,10)]
+_, logs = curve_replay(before + after)
+assert len(logs) == 3 and "persistent_windows=1/3" in logs[-1], logs
 # Ineligible temperature, trend, or saturation cannot accrue evidence.
 for point_kwargs in ({"sat":0}, {"error":2000}, {"raw_error":2000},
                      {"trend":401}, {"trend":-401}):

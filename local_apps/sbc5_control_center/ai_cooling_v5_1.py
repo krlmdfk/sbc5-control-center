@@ -273,6 +273,19 @@ DYNAMIC_REASONS = (
 )
 
 
+def _dynamic_endpoint_reasons(status: dict[str, Any]) -> list[str]:
+    reasons = []
+    action = str(status.get("controller_action") or "").lower()
+    if any(token in action for token in ("safety", "critical", "emergency", "thermal_fast", "sensor_invalid", "fan_fault")):
+        reasons.append("unsafe_action")
+    if not (0 <= _num(status.get("cpu_load_smoothed_percent"), -1.0) <= 100
+            and 0 <= _num(status.get("current_pwm_percent"), -1.0) <= 100):
+        reasons.append("load_change")
+    if not 0 < _num(status.get("temperature_c"), -273.0) < DYNAMIC_MAX_TEMP_C:
+        reasons.append("temperature_range")
+    return reasons
+
+
 def _dynamic_quality_step(
     target_state: dict[str, Any], status: dict[str, Any],
     observations_total: int, now: float,
@@ -316,17 +329,29 @@ def _dynamic_quality_step(
     }
     # Legacy samples are recorded at 30s intervals. Don't add multiple
     # "validated" samples on evaluator/relay cycles that reuse an observation.
-    if observations_total <= int(_num(state.get("last_observations_total"), -1)):
-        return result
-    state["last_observations_total"] = observations_total
+    new_observation = observations_total > int(_num(state.get("last_observations_total"), -1))
+    if new_observation:
+        state["last_observations_total"] = observations_total
+    # Invalidate continuity on every evaluator cycle, not only the 30s
+    # legacy sampling tick. A brief exit must not join separate bursts.
     if bucket not in TRANSIENT_BUCKETS:
         # Clear the pair on exit; do not compare a new morning's burst with
         # yesterday's observation from a different workload regime.
         state["previous"] = None
         return result
-    if str(status.get("mode")) not in {"learning", "assist"}:
+    if (str(status.get("mode")) not in {"learning", "assist"}
+            or status.get("control_mode", "automatic") not in {"automatic", "hybrid"}):
         state["previous"] = None
         result["last_reason"] = "mode"
+        return result
+    endpoint_reasons = _dynamic_endpoint_reasons(status)
+    previous = state.get("previous")
+    if isinstance(previous, dict) and (previous.get("bucket") != bucket
+            or bool(status.get("workload_bucket_changed"))):
+        state["previous"] = None
+    if not new_observation:
+        if endpoint_reasons:
+            state["previous"] = None
         return result
 
     candidate = {
@@ -337,7 +362,8 @@ def _dynamic_quality_step(
         "pwm": _num(status.get("current_pwm_percent"), -1.0),
     }
     previous = state.get("previous")
-    state["previous"] = candidate
+    # Never retain an unsafe or invalid endpoint as the next pair's anchor.
+    state["previous"] = None if endpoint_reasons else candidate
     reasons = []
     if not isinstance(previous, dict):
         reasons.append("window_building")
@@ -367,11 +393,7 @@ def _dynamic_quality_step(
                 reasons.append("sensor_or_trend_disagreement")
             if abs(candidate["temperature"] - older_temp) < DYNAMIC_MIN_DELTA_TEMP_C:
                 reasons.append("no_temperature_response")
-    action = str(status.get("controller_action") or "")
-    if any(token in action for token in ("safety_max", "emergency", "sensor_invalid", "fan_fault")):
-        reasons.append("unsafe_action")
-    if not 0 <= candidate["load"] <= 100 or not 0 <= candidate["pwm"] <= 100:
-        reasons.append("load_change")
+    reasons.extend(endpoint_reasons)
 
     # Count all failed gates, not just the first priority reason; existing
     # legacy qualifier and its 0/30 maturity counter remain unchanged.
@@ -401,6 +423,46 @@ def _dynamic_quality_step(
         "rejection_counts": dict(entry.get("rejection_counts") or {}),
         "temperature_rate_ema_c_per_min": _num(entry.get("temperature_rate_ema_c_per_min"), 0.0),
     })
+    return result
+
+
+# 3.3.10: separate, time-paced dynamic observer. The legacy direct counters,
+# transfer confidence, PWM prediction, and 30s training cadence stay untouched.
+DYNAMIC_OBSERVER_MAX_EVAL_GAP_SECONDS = 35.0
+
+
+def _dynamic_observer_step(target_state: dict[str, Any], status: dict[str, Any],
+                           now: float) -> dict[str, Any]:
+    observer = target_state.setdefault("dynamic_observer_v2", {})
+    if not isinstance(observer, dict):
+        observer = {}
+        target_state["dynamic_observer_v2"] = observer
+    context = (str(status.get("workload_bucket")), str(status.get("mode")),
+               str(status.get("control_mode", "automatic")))
+    prior_context = observer.get("context")
+    last_eval = _num(observer.get("last_eval_epoch"), -1)
+    elapsed = now - last_eval
+    eligible = (context[0] in TRANSIENT_BUCKETS and context[1] in {"learning", "assist"}
+                and context[2] in {"automatic", "hybrid"}
+                and not _dynamic_endpoint_reasons(status))
+    if (list(context) != prior_context or last_eval < 0 or elapsed < 0
+            or elapsed > DYNAMIC_OBSERVER_MAX_EVAL_GAP_SECONDS
+            or status.get("workload_bucket_changed") or not eligible):
+        pair_state = observer.get("dynamic_quality_v1")
+        if isinstance(pair_state, dict):
+            pair_state["previous"] = None
+        observer.pop("last_sample_epoch", None)
+    observer["context"] = list(context)
+    observer["last_eval_epoch"] = now
+    last_sample = _num(observer.get("last_sample_epoch"), -1)
+    seq = int(_num(observer.get("sequence"), 0))
+    if eligible and (last_sample < 0 or now - last_sample >= DYNAMIC_MIN_PAIR_SECONDS):
+        seq += 1
+        observer["sequence"] = seq
+        observer["last_sample_epoch"] = now
+    result = _dynamic_quality_step(observer, status, seq, now)
+    result["policy"] = "dynamic_response_observe_only_v2"
+    result["independent_of_training_cadence"] = True
     return result
 
 
@@ -472,8 +534,21 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
     target_state["last_transient_observations_total"] = observations_total
 
     _augment_transient_diagnostics(status, target_state, load, weight)
-    dynamic = _dynamic_quality_step(target_state, status, observations_total, time.time())
+    now = time.time()
+    # Target-specific counters survive; short-term pair history never crosses
+    # a setpoint change, including a return to a previously learned target.
+    if model.get("dynamic_active_target_key") != target_key:
+        old_pair = target_state.get("dynamic_quality_v1")
+        if isinstance(old_pair, dict):
+            old_pair["previous"] = None
+        observer = target_state.get("dynamic_observer_v2")
+        if isinstance(observer, dict):
+            observer.pop("context", None)
+        model["dynamic_active_target_key"] = target_key
+    dynamic = _dynamic_quality_step(target_state, status, observations_total, now)
     status["dynamic_quality"] = dynamic
+    observer_result = _dynamic_observer_step(target_state, status, now)
+    status["dynamic_observer"] = observer_result
     # Keep the legacy direct 0/30 counter untouched: it means steady-state
     # quality and must not be repurposed as dynamic response maturity.
     _normalize_direct_diagnostics(status, fields)
@@ -496,6 +571,7 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
                 f"r={dynamic['last_reason']}]"
             )
             source += tag
+            source += f"+dyn2[q={int(observer_result['validated_pairs'])}]"
         if "+qual[" not in source:
             source += _qualification_tag(status)
         fields[20] = source

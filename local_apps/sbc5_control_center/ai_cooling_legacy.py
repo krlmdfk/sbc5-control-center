@@ -1270,6 +1270,8 @@ def step(args: argparse.Namespace) -> int:
         "cpu_load_raw_percent": raw_load,
         "cpu_load_smoothed_percent": smoothed_load,
         "workload_bucket": workload,
+        "workload_bucket_changed": workload_changed,
+        "control_mode": control_mode,
         "workload_bucket_age_seconds": int(round(workload_age)),
         "workload_bucket_stable": workload_stable,
         "workload_window_seconds": int(WORKLOAD_WINDOW_SECONDS),
