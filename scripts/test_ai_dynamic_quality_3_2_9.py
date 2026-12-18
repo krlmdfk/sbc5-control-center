@@ -68,6 +68,36 @@ mod._dynamic_quality_step(s, sample(55.0, 0.0), 800, 4000.0)
 flat = mod._dynamic_quality_step(s, sample(55.05, 0.0), 801, 4030.0)
 assert flat["last_reason"] == "no_temperature_response"
 
+# 3.3.10: a non-training evaluator tick must invalidate burst continuity.
+for interruption in (
+    sample(50.0, -1.0, bucket="low", load=20),
+    sample(54.0, 2.0, action="safety_max"),
+    dict(sample(54.0, 2.0), control_mode="manual"),
+):
+    state = {}
+    mod._dynamic_quality_step(state, sample(54.0, 2.0), 100, 1000.0)
+    mod._dynamic_quality_step(state, interruption, 100, 1010.0)
+    value = mod._dynamic_quality_step(state, sample(55.0, 2.0), 101, 1030.0)
+    assert value["validated_pairs"] == 0, value
+# Unsafe endpoint cannot seed the following pair.
+state = {}
+mod._dynamic_quality_step(state, sample(54.0, 2.0, action="safety_max"), 100, 1000.0)
+assert mod._dynamic_quality_step(state, sample(55.0, 2.0), 101, 1030.0)["validated_pairs"] == 0
+
+# Parallel observer uses existing 10s evaluator ticks, not the training counter.
+state = {}
+for offset, temp, expected in ((0, 54.0, 0), (10, 54.3, 0), (20, 54.7, 1),
+                               (20, 54.7, 1), (30, 55.0, 1), (40, 55.4, 2)):
+    value = mod._dynamic_observer_step(state, sample(temp, 2.1), 1000.0 + offset)
+    assert value["validated_pairs"] == expected, value
+    assert not value["control_output_enabled"]
+    assert value["independent_of_training_cadence"]
+assert "dynamic_quality_v1" not in state
+# A brief exit and a long evaluator gap each invalidate the candidate pair.
+mod._dynamic_observer_step(state, sample(50.0, -1.0, bucket="low", load=20), 1050.0)
+assert mod._dynamic_observer_step(state, sample(54.0, 2.1), 1060.0)["validated_pairs"] == 2
+assert mod._dynamic_observer_step(state, sample(55.0, 2.1), 1100.0)["validated_pairs"] == 2
+assert mod._dynamic_observer_step(state, sample(55.7, 2.1), 1120.0)["validated_pairs"] == 3
 # Verify state survives a restart as an ordinary serializable v5 target object.
 import json
 serialized = json.loads(json.dumps(target))
