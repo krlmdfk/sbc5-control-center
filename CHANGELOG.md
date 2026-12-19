@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.10 — 2026-12-19
+
+### English
+
+#### Changed
+
+- Improved thermal prediction, Steady Bias diagnostics and AI Cooling learning.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Usprawniono predykcję temperatury, diagnostykę Steady Bias i mechanizmy uczenia AI Cooling.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.9 — 2026-12-11
 
 ### English
