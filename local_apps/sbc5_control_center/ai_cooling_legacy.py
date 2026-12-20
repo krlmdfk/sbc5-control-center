@@ -1091,7 +1091,9 @@ def step(args: argparse.Namespace) -> int:
     )
     window_error = temp_window_mean - target
     # The clean bucket-local window mean is authoritative for quality.
-    near_target = abs(window_error) <= qualification_band and abs(error) <= max(2.0, qualification_band * 1.6)
+    window_temp_ok = abs(window_error) <= qualification_band
+    instant_temp_ok = abs(error) <= max(2.0, qualification_band * 1.6)
+    near_target = window_temp_ok and instant_temp_ok
     slope_stable = abs(slope) <= float(qualification_limits["slope_abs_max_c_per_min"])
     temp_range_stable = temp_window_range <= float(qualification_limits["temperature_range_max_c"])
     pwm_window_range, pwm_window_span = _update_pwm_stability(model, current, now)
@@ -1300,6 +1302,9 @@ def step(args: argparse.Namespace) -> int:
         "qualification_reason": rejection_reason,
         # 3.3.7: expose the exact simultaneous gates, without changing training.
         "qualification_active_reasons": list(reject_reasons),
+        "qualification_temperature_window_ok": window_temp_ok,
+        "qualification_temperature_instant_ok": instant_temp_ok,
+        "temperature_window_error_c": round(window_error, 2),
         "qualification_window_ready": window_ready,
         "qualification_observation_added": observation_added,
         "qualification_reason_label": _reason_label(rejection_reason),

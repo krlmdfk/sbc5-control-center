@@ -27,7 +27,8 @@ def load(path: Path) -> dict:
     return data
 
 
-def evaluate(model: Path, status: Path, mirror: Path, telemetry: Path, grid: Path):
+def evaluate(model: Path, status: Path, mirror: Path, telemetry: Path, grid: Path,
+             temp_milli: int = 49000):
     command = [
         sys.executable, str(EVALUATOR), "step",
         "--model", str(model), "--status", str(status),
@@ -35,7 +36,7 @@ def evaluate(model: Path, status: Path, mirror: Path, telemetry: Path, grid: Pat
         "--require-private-telemetry",
         "--mode", "learning", "--control-mode", "hybrid",
         "--controller-action", "hold",
-        "--temp-milli", "49000", "--target", "49.0",
+        "--temp-milli", str(temp_milli), "--target", "49.0",
         "--pwm", "43", "--baseline", "43",
         "--min-safe", "10", "--maximum", "100",
         "--assist-limit", "4", "--deadband", "0.75",
@@ -50,7 +51,11 @@ def evaluate(model: Path, status: Path, mirror: Path, telemetry: Path, grid: Pat
     )
     assert result.stdout.strip(), "AI evaluator did not return a control result"
     assert model.is_file() and status.is_file() and mirror.is_file()
-    return load(model), load(status)
+    current = load(status)
+    fields = result.stdout.splitlines()[-1].split("\t")
+    assert len(fields) == 44, fields
+    assert fields[20] == current["transfer_source"]
+    return load(model), current
 
 
 def main():
@@ -124,6 +129,39 @@ def main():
         # No reset or migration ran: the model persisted solely across process
         # shutdown/startup, as it should on the same /data filesystem.
         print("AI v5.2 full-process restart model persistence: PASS")
+
+        # Replay the full evaluator with exactly two points per thermal window.
+        # The gate uses unrounded errors even when the displayed mean is +2.00.
+        for bucket, load_pct, previous, temp, gate in (
+            ("medium", 40, 51.0, 51000, ""),
+            ("medium", 40, 51.0, 51002, "W"),
+            ("medium", 40, 48.0, 53000, "I"),
+            ("medium", 40, 45.0, 45000, "WI"),
+            ("high", 75, 53.0, 53000, "W"),
+            ("high", 75, 54.0, 54000, "WI"),
+        ):
+            now = time.time()
+            scenario = dict(second, workload_load_history=[], workload_bucket=bucket,
+                            qualification_temp_history=[[now - 10, previous]])
+            model.write_text(json.dumps(scenario), encoding="utf-8")
+            telemetry.write_text(json.dumps(dict(load(telemetry), sample_epoch=int(now),
+                                                  cpu_core_usage_percent=[load_pct] * 4)),
+                                 encoding="utf-8")
+            learned, info = evaluate(model, status, mirror, telemetry, grid, temp)
+            source = info["transfer_source"]
+            assert info["workload_bucket"] == bucket and "+qual[" in source
+            assert info["qualification_temperature_window_ok"] == ("W" not in gate)
+            assert info["qualification_temperature_instant_ok"] == ("I" not in gate)
+            assert ("temperature" in info["qualification_active_reasons"]) == bool(gate)
+            if gate:
+                w = (previous + temp / 1000) / 2 - 49
+                i = temp / 1000 - 49
+                assert f"+temp[g={gate},w={w:+.2f},i={i:+.2f}]" in source, source
+            else:
+                assert "+temp[" not in source
+            assert learned["qualified_samples_total"] == 1169
+            assert info["output_pwm_percent"] == 43
+        print("AI v5.2 temperature gate diagnostics: PASS")
 
 
 if __name__ == "__main__":
