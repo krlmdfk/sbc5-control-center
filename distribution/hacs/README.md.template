@@ -31,7 +31,7 @@
 >
 > **Wymagana jest aplikacja/runtime SBC5 Control Center.** To repozytorium zawiera wyłącznie integrację Home Assistant. Aplikacja/runtime dostarcza telemetrię hosta Raspberry Pi 5 i usługi sterujące wykorzystywane przez integrację.
 
-**Version {{VERSION}} · HACS-ready · Home Assistant ≥ {{HA_CORE_MIN}} · Apache-2.0**
+**Version {{VERSION}} · {{CHANNEL}} · HACS-ready · Home Assistant ≥ {{HA_CORE_MIN}} · Apache-2.0**
 
 **English** · [Polski](#polski)
 
@@ -58,6 +58,10 @@ SBC5 Control Center Integration exposes SBC5 data and control state as native Ho
 ### Current release
 
 {{SUMMARY_EN}}
+
+[App and HACS release notes](https://github.com/krlmdfk/sbc5-control-center-integration/blob/main/RELEASE_NOTES.md) · [Stable releases](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+
+Install the matching App version first. The App records fan speed, PWM, power and AI learning checks in its log. HACS manages the Home Assistant integration and its existing entities.
 
 ### Architecture
 
@@ -137,6 +141,10 @@ SBC5 Control Center Integration udostępnia dane i stan sterowania SBC5 jako nat
 ### Aktualne wydanie
 
 {{SUMMARY_PL}}
+
+[Informacje o wydaniach aplikacji i HACS](https://github.com/krlmdfk/sbc5-control-center-integration/blob/main/RELEASE_NOTES.md) · [Wersje stabilne](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+
+Najpierw zainstaluj zgodną wersję aplikacji. W jej logu znajdziesz obroty, PWM, moc i przyczyny wstrzymania uczenia AI. HACS zarządza integracją Home Assistant i jej dotychczasowymi encjami.
 
 ### Architektura
 

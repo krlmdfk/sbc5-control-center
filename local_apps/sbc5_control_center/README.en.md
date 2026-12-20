@@ -4,6 +4,8 @@
 
 **App release:** 3.3.11 · **Card UI:** 3.3.11 · **HA OS:** `>= 18.3` · **Core:** `>= 2026.10.1` · **License:** Apache-2.0
 
+[Release notes](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
+
 SBC5 Control Center combines Active Cooler control, Adaptive PWM, local AI Cooling, CPU/PMIC/USB telemetry, guarded CPU overclocking profiles, managed `config.txt`, restart orchestration, local ZIP updates and Lovelace diagnostics.
 
 ## Install from Home Assistant Apps

@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <strong>Stable · v3.3.11 · Card UI 3.3.11 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0</strong>
+  <strong><!-- channel -->Field-test<!-- /channel --> · v3.3.11 · Card UI 3.3.11 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0</strong>
 </p>
 
 <p align="center">
@@ -32,6 +32,7 @@
   <a href="https://github.com/krlmdfk/sbc5-control-center"><strong>Main App</strong></a> ·
   <a href="https://github.com/krlmdfk/sbc5-control-center-integration"><strong>HACS Integration</strong></a> ·
   <a href="docs/FIRST_INSTALL.md"><strong>🚀 First Installation / Pierwsza instalacja</strong></a> ·
+  <a href="RELEASE_NOTES.md"><strong>Release notes / Wydania</strong></a> ·
   <a href="DOCUMENTATION.md"><strong>Documentation</strong></a> ·
   <a href="docs/QUICK_SETUP.md"><strong>Quick Setup</strong></a> ·
   <a href="https://github.com/krlmdfk/sbc5-control-center/issues"><strong>Issues</strong></a>
@@ -43,7 +44,10 @@
 
 ## English
 
-> **Global Community Edition 3.3.11 preparation:** [International installation / Instalacja](docs/GLOBAL_INSTALL.md) · [Release gates / Warunki wydania](docs/GLOBAL_RELEASE_3_2_0.md) · [Security audit / Audyt uprawnień](docs/SECURITY_PRIVILEGE_AUDIT_3_2_0.md). The App is distributed through a public community repository, not the official Home Assistant Apps catalog. Full host access and disabling Protection Mode are currently required; review the security warning before installation.
+[Release notes](RELEASE_NOTES.md) cover the App and its HACS integration. See the [latest stable release](https://github.com/krlmdfk/sbc5-control-center/releases/latest). Before installing a field test, keep a backup off the Raspberry Pi.
+
+
+> **Installation and host access** · [International installation / Instalacja](docs/GLOBAL_INSTALL.md) · [Release gates / Warunki wydania](docs/RELEASE_STANDARD.md) · [Security audit / Audyt uprawnień](docs/SECURITY_PRIVILEGE_AUDIT_3_2_0.md). The App is distributed through a public community repository, not the official Home Assistant Apps catalog. Full host access and disabling Protection Mode are currently required; review the security warning before installation.
 
 SBC5 Control Center combines **Raspberry Pi 5 fan control for Home Assistant**, Active Cooler management, Adaptive PWM, local AI Cooling, temperature and RPM monitoring, CPU/OC and GPU/V3D/ISP profiles, managed `config.txt`, Restart Manager, hardware diagnostics and safe local updates in one Home Assistant OS companion runtime.
 
@@ -151,6 +155,9 @@ SBC5 Control Center is an independent project. Raspberry Pi and Home Assistant a
 ---
 
 ## Polski
+
+[Informacje o wydaniach](RELEASE_NOTES.md) obejmują aplikację i integrację HACS. Sprawdź [ostatnią wersję stabilną](https://github.com/krlmdfk/sbc5-control-center/releases/latest). Przed instalacją wersji testowej zapisz kopię danych poza Raspberry Pi.
+
 
 SBC5 Control Center łączy sterowanie wentylatorem i Active Coolerem Raspberry Pi 5, Adaptive PWM, lokalne AI Cooling, monitoring temperatury i RPM, telemetrię Raspberry Pi 5, profile CPU/OC i GPU/V3D/ISP, zarządzanie `config.txt`, Restart Manager oraz bezpieczne lokalne aktualizacje w jednym środowisku współpracującym z Home Assistant OS.
 

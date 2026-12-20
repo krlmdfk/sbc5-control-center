@@ -40,6 +40,9 @@ jobs:
       - name: Validate repository consistency
         run: python scripts/validate_release.py
 
+      - name: Test shared App and HACS release notes
+        run: python scripts/test_release_notes.py
+
       - name: Test download counters
         run: python scripts/test_download_counts.py
 

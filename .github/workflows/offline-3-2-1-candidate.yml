@@ -130,7 +130,7 @@ jobs:
           DO NOT INSTALL IT ON A RUNNING FAN CONTROLLER.
           TEXT
           cp docs/TEST_PROTOCOL_3_2_1_OFFLINE.md dist/TEST_PROTOCOL_3_2_1_OFFLINE.md
-          cp RELEASE_NOTES_3.2.1.md dist/RELEASE_NOTES_3.2.1_OFFLINE.md
+          python scripts/release_notes.py 3.2.1 --historical --output dist/RELEASE_NOTES.md
           sha256sum dist/*.zip | tee dist/VERIFY_SHA256.txt
 
       - name: Upload offline artifact only (7 days, no GitHub Release)

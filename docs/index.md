@@ -77,6 +77,8 @@ Raspberry Pi 5 + Home Assistant OS
 
 ### Release quality
 
+[App and integration release notes](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
+
 SBC5 uses a defined release process with:
 
 - semantic versioning;
@@ -85,7 +87,7 @@ SBC5 uses a defined release process with:
 - repository/runtime validation before publication;
 - strict update-manifest hash checks for new releases;
 - SHA-256 verified local-update ZIP packages;
-- immutable published GitHub Releases.
+- unchanged tags and binaries when correcting release descriptions.
 
 See the [Release Standard](RELEASE_STANDARD.md).
 
@@ -163,6 +165,8 @@ Raspberry Pi 5 + Home Assistant OS
 
 ### Standard wydań
 
+[Wspólna historia aplikacji i integracji](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
+
 SBC5 korzysta ze zdefiniowanego procesu wydań obejmującego:
 
 - semantic versioning;
@@ -171,7 +175,7 @@ SBC5 korzysta ze zdefiniowanego procesu wydań obejmującego:
 - walidację repozytorium i runtime przed publikacją;
 - ścisłą kontrolę hashy manifestu dla nowej wersji;
 - paczkę aktualizacji ZIP weryfikowaną SHA-256;
-- niezmienność już opublikowanych GitHub Releases.
+- zachowanie tagów i paczek przy korekcie opisu wydania.
 
 Zobacz [Release Standard](RELEASE_STANDARD.md).
 

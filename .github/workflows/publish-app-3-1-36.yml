@@ -1,9 +1,7 @@
 name: Publish SBC5 App 3.1.36
 
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish-app-3-1-36.yml']
+  # Historical job. Documentation edits must never trigger publication.
   workflow_dispatch:
 
 permissions:
@@ -141,4 +139,5 @@ jobs:
           git push origin HEAD:main
           git tag -a 3.1.36 -m 'SBC5 Control Center 3.1.36'
           git push origin 3.1.36
-          gh release create 3.1.36 --verify-tag --title 'SBC5 Control Center 3.1.36' --notes-file RELEASE_NOTES_3.1.36.md SBC5_UPDATE_3.1.36.zip
+          python scripts/release_notes.py 3.1.36 --historical --output "$RUNNER_TEMP/RELEASE_NOTES.md"
+          gh release create 3.1.36 --verify-tag --title 'SBC5 Control Center 3.1.36' --notes-file "$RUNNER_TEMP/RELEASE_NOTES.md" SBC5_UPDATE_3.1.36.zip

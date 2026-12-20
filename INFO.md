@@ -5,20 +5,19 @@
 </p>
 
 
-> Update delivery: Home Assistant Apps uses the repository `config.yaml` version; HACS uses published GitHub Releases. Both repositories publish releases automatically after green CI.
 # SBC5 Control Center — Information / Informacje
 
 | Parameter / Parametr | Value / Wartość |
 |---|---|
 | App version / Wersja aplikacji | **3.3.11** |
 | Card UI | **3.3.11** |
-| Status / Stan | **stable** |
+| Release channel / Kanał wydania | **<!-- channel -->Field-test<!-- /channel -->** |
 | Architecture / Architektura | `aarch64` |
 | Home Assistant OS | `>= 18.3` |
 | Home Assistant Core | `>= 2026.10.1` |
 | License / Licencja | Apache-2.0 |
 
-**[Main App / Główna aplikacja](https://github.com/krlmdfk/sbc5-control-center)** · **[HACS Integration / Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration)** · **[First Installation / Pierwsza instalacja](docs/FIRST_INSTALL.md)**
+**[Release notes / Wydania](RELEASE_NOTES.md)** · **[Main App / Główna aplikacja](https://github.com/krlmdfk/sbc5-control-center)** · **[HACS Integration / Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration)** · **[First Installation / Pierwsza instalacja](docs/FIRST_INSTALL.md)**
 
 ---
 

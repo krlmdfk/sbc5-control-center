@@ -2,6 +2,10 @@
 
 ## English
 
+The [shared history](../RELEASE_NOTES.md) is maintained in the App repository. Each release prepends one bilingual entry. The integration receives the same file. Only the newest section goes into the two GitHub Release descriptions. Keep the short EN/PL summaries distinct from installation instructions.
+
+Use `field_test` with verified off-device backups and explicit acceptance of a prerelease. The `stable` channel requires hardware and rollback verification. A successful CI run alone does not publish a new coordinated release.
+
 The main repository owns the canonical application and Home Assistant integration source. Future releases are published from **Actions → Publish SBC5 release → Run workflow**.
 
 ### One-time setup
@@ -23,7 +27,7 @@ Before releasing, finish the actual code/documentation changes in the main repos
 - `docs/QUICK_SETUP.md` — standalone current quick-start guide.
 
 Then open **Actions → Publish SBC5 release → Run workflow** and enter:
-- `version`: e.g. `2.8.26`;
+- `version`: a new `X.Y.Z` number;
 - `restart_required`: `none`, `home_assistant` or `host`;
 - short English and Polish release summaries;
 - keep `dry_run=true` for the first run.
@@ -38,7 +42,7 @@ The publish run:
 3. synchronizes `custom_components/sbc5_control_center` with the App bridge;
 4. rebuilds `update-manifest.json` SHA-256 hashes;
 5. validates Bash, Python, JSON/YAML, version consistency and update hashes;
-6. builds `SBC5_Control_Center_vX.Y.Z.zip` and SHA-256 file;
+6. builds `SBC5_UPDATE_X.Y.Z.zip` and SHA-256 file;
 7. synchronizes and pushes the HACS repository;
 8. waits for **HACS + Hassfest + Syntax** to pass;
 9. commits the main release metadata;
@@ -48,6 +52,10 @@ The publish run:
 If HACS validation fails, the main App release is **not** published. The HACS repository may contain an unreleased candidate commit; fix the issue and rerun after reconciling that commit.
 
 ## Polski
+
+[Wspólna historia](../RELEASE_NOTES.md) znajduje się w repozytorium aplikacji. Każde wydanie dodaje jeden dwujęzyczny wpis na początku pliku. Integracja otrzymuje ten sam plik. Na obu stronach wydania pojawia się wyłącznie najnowszy wpis. W opisach EN i PL krótko podsumuj zmiany.
+
+Kanał `field_test` wymaga potwierdzenia kopii poza urządzeniem i akceptacji wydania testowego. Kanał `stable` wymaga weryfikacji na sprzęcie i sprawdzenia powrotu do poprzedniej wersji. Po testach CI uruchom publikację osobno.
 
 Główne repozytorium jest źródłem kanonicznym aplikacji i integracji Home Assistant. Kolejne wydania publikujesz z **Actions → Publish SBC5 release → Run workflow**.
 
@@ -70,7 +78,7 @@ Najpierw kończysz rzeczywiste zmiany kodu oraz dokumentacji w głównym repo. Z
 - `docs/QUICK_SETUP.md` — osobny aktualny przewodnik krok po kroku.
 
 Następnie otwierasz **Actions → Publish SBC5 release → Run workflow** i podajesz:
-- `version`, np. `2.8.26`;
+- `version`, nowy numer `X.Y.Z`;
 - `restart_required`: `none`, `home_assistant` albo `host`;
 - krótki opis wydania po angielsku i polsku;
 - przy pierwszym uruchomieniu zostawiasz `dry_run=true`.
@@ -85,7 +93,7 @@ Workflow:
 3. synchronizuje `custom_components/sbc5_control_center` z bridge aplikacji;
 4. przebudowuje SHA-256 w `update-manifest.json`;
 5. waliduje Bash, Python, JSON/YAML, wersje i sumy kontrolne;
-6. buduje `SBC5_Control_Center_vX.Y.Z.zip` i plik SHA-256;
+6. buduje `SBC5_UPDATE_X.Y.Z.zip` i plik SHA-256;
 7. synchronizuje i wysyła repo HACS;
 8. czeka na **HACS + Hassfest + Syntax**;
 9. zapisuje commit wydania w głównym repo;

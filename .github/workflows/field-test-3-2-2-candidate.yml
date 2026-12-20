@@ -57,6 +57,7 @@ jobs:
       - name: Build, verify, and security-scan local update ZIP
         run: |
           mkdir -p dist
+          python scripts/release_notes.py 3.2.2 --historical --output dist/RELEASE_NOTES.md
           python scripts/build_local_update.py --output dist/SBC5_UPDATE_3.2.2_FIELD_TEST_CANDIDATE.zip
           python scripts/build_local_update.py --verify-only --output dist/SBC5_UPDATE_3.2.2_FIELD_TEST_CANDIDATE.zip
           python local_apps/sbc5_control_center/zip_security_preflight.py dist/SBC5_UPDATE_3.2.2_FIELD_TEST_CANDIDATE.zip
@@ -77,6 +78,5 @@ jobs:
           name: SBC5-3.2.2-FIELD-TEST-CANDIDATE
           path: |
             dist/*
-            RELEASE_NOTES_3.2.2.md
           retention-days: 7
           if-no-files-found: error

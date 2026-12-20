@@ -15,6 +15,8 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
+import release_notes
+
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "local_apps" / "sbc5_control_center"
 DOMAIN = "sbc5_control_center"
@@ -208,120 +210,15 @@ def prepend_changelog(version: str, release_date: str, args) -> None:
     shutil.copy2(path, APP / "CHANGELOG.md")
 
 
-def write_release_notes(version: str, args, release: dict) -> Path:
-    path = ROOT / f"RELEASE_NOTES_{version}.md"
-    en = release_sections(args, "en")
-    pl = release_sections(args, "pl")
-    security_en = [f"- {x}" for x in en["security"]] or ["No security-specific changes."]
-    security_pl = [f"- {x}" for x in pl["security"]] or ["Brak zmian dotyczących bezpieczeństwa."]
-
-    ha_os = str(release.get("minimum_home_assistant_os", "18.3"))
-    ha_core = str(release.get("minimum_home_assistant_core", "2026.10.1"))
-
-    out: list[str] = [
-        f"# SBC5 Control Center {version}",
-        "",
-        f"> {args.summary_en.strip()}",
-        "",
-        "## English",
-        "",
-        "### Highlights",
-        "",
-        f"- {args.summary_en.strip()}",
-        "",
-    ]
-    for title, key in [
-        ("Added", "added"),
-        ("Changed", "changed"),
-        ("Fixed", "fixed"),
-        ("Performance & reliability", "performance"),
-    ]:
-        if en[key]:
-            out.extend([f"### {title}", "", *(f"- {x}" for x in en[key]), ""])
-    out.extend([
-        "### Security",
-        "",
-        *security_en,
-        "",
-        "### Upgrade notes",
-        "",
-        f"- {restart_text(args.restart_required, 'en')}",
-        "- Existing configuration and durable SBC5 state should be preserved unless a release-specific migration note says otherwise.",
-        "",
-        "### Compatibility",
-        "",
-        "- Raspberry Pi 5",
-        f"- Home Assistant OS >= {ha_os}",
-        f"- Home Assistant Core >= {ha_core}",
-        "- Architecture: aarch64",
-        "- Companion HACS integration is distributed separately.",
-        "",
-        "### Verification",
-        "",
-        "- Repository validation and runtime tests must pass before publication.",
-        "- Release manifest hashes are verified in strict mode.",
-        "- The local-update ZIP is rebuilt and SHA-256 verified before upload.",
-        "",
-        "### Downloads & links",
-        "",
-        "- Main project: https://github.com/krlmdfk/sbc5-control-center",
-        "- HACS integration: https://github.com/krlmdfk/sbc5-control-center-integration",
-        "- Documentation: https://krlmdfk.github.io/sbc5-control-center/",
-        "- Release history: `CHANGELOG.md`",
-        "- Issues: https://github.com/krlmdfk/sbc5-control-center/issues",
-        "",
-        "---",
-        "",
-        "## Polski",
-        "",
-        "### Najważniejsze zmiany",
-        "",
-        f"- {args.summary_pl.strip()}",
-        "",
-    ])
-    for title, key in [
-        ("Dodano", "added"),
-        ("Zmieniono", "changed"),
-        ("Naprawiono", "fixed"),
-        ("Wydajność i niezawodność", "performance"),
-    ]:
-        if pl[key]:
-            out.extend([f"### {title}", "", *(f"- {x}" for x in pl[key]), ""])
-    out.extend([
-        "### Bezpieczeństwo",
-        "",
-        *security_pl,
-        "",
-        "### Informacje o aktualizacji",
-        "",
-        f"- {restart_text(args.restart_required, 'pl')}",
-        "- Istniejąca konfiguracja i trwały stan SBC5 powinny zostać zachowane, o ile dana wersja nie zawiera osobnej informacji migracyjnej.",
-        "",
-        "### Zgodność",
-        "",
-        "- Raspberry Pi 5",
-        f"- Home Assistant OS >= {ha_os}",
-        f"- Home Assistant Core >= {ha_core}",
-        "- Architektura: aarch64",
-        "- Integracja HACS jest dystrybuowana osobno.",
-        "",
-        "### Weryfikacja",
-        "",
-        "- Przed publikacją muszą przejść walidacja repozytorium i testy runtime.",
-        "- Hashe manifestu wydania są sprawdzane w trybie ścisłym.",
-        "- Lokalna paczka aktualizacji ZIP jest ponownie budowana i weryfikowana SHA-256 przed wysłaniem.",
-        "",
-        "### Pobieranie i linki",
-        "",
-        "- Projekt główny: https://github.com/krlmdfk/sbc5-control-center",
-        "- Integracja HACS: https://github.com/krlmdfk/sbc5-control-center-integration",
-        "- Dokumentacja: https://krlmdfk.github.io/sbc5-control-center/",
-        "- Historia wersji: `CHANGELOG.md`",
-        "- Zgłoszenia: https://github.com/krlmdfk/sbc5-control-center/issues",
-        "",
-    ])
-    path.write_text("\n".join(out), encoding="utf-8")
-    return path
+def write_release_notes(version: str, args, release: dict) -> None:
+    sections = {}
+    for language, lang in (("English", "en"), ("Polski", "pl")):
+        lines = [getattr(args, f"summary_{lang}")]
+        for category in release_sections(args, lang).values():
+            lines.extend(category)
+        lines.append(restart_text(args.restart_required, lang))
+        sections[language] = lines
+    release_notes.prepend(version, release["release_date"], args.release_channel, sections)
 
 
 def add_category_args(ap: argparse.ArgumentParser) -> None:
@@ -334,6 +231,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
     ap.add_argument("--release-date", default="")
+    ap.add_argument("--release-channel", choices=release_notes.CHANNELS, default="candidate")
     ap.add_argument("--restart-required", choices=["none", "home_assistant", "host"], default="home_assistant")
     ap.add_argument("--summary-en", required=True)
     ap.add_argument("--summary-pl", required=True)
@@ -346,11 +244,21 @@ def main() -> int:
     new = args.version.strip()
     if semver(new) <= semver(old):
         raise SystemExit(f"New version {new} must be greater than current version {old}")
-    release_date = args.release_date.strip() or date.today().isoformat()
+    release_date = date.fromisoformat(args.release_date.strip() or date.today().isoformat()).isoformat()
+    release_notes.current(old)
+    if not args.summary_en.strip() or not args.summary_pl.strip():
+        raise SystemExit("English and Polish summaries are required")
 
     for path in VERSIONED_TEXT_FILES:
         replace_current_version(path, old, new)
     normalize_current_version_surfaces(new)
+    for path in (ROOT / "README.md", ROOT / "INFO.md", APP / "README.pl.md"):
+        text = path.read_text(encoding="utf-8")
+        text, count = re.subn(r"(?<=<!-- channel -->).*?(?=<!-- /channel -->)",
+                              release_notes.CHANNELS[args.release_channel], text)
+        if count != 1:
+            raise SystemExit(f"Missing release channel marker in {path}")
+        path.write_text(text, encoding="utf-8")
 
     canonical = ROOT / "custom_components" / DOMAIN
     bridge = APP / "bridge"

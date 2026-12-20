@@ -5,14 +5,13 @@
 </p>
 
 
-> Update delivery: Home Assistant Apps uses the repository `config.yaml` version; HACS uses published GitHub Releases. Both repositories publish releases automatically after green CI.
 # SBC5 Control Center — Documentation / Dokumentacja
 
 **[Main App / Główna aplikacja](https://github.com/krlmdfk/sbc5-control-center)** · **[HACS Integration / Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration)**
 
-> **English:** This document describes the current installation, configuration, operation, diagnostics, and recovery procedures. Release history is maintained exclusively in `CHANGELOG.md`.
+> [Release notes](RELEASE_NOTES.md) · Install the App first, then select the matching HACS version. Check the release channel and restart instructions before upgrading.
 >
-> **Polski:** Ten dokument opisuje aktualną instalację, konfigurację, obsługę, diagnostykę i odzyskiwanie. Historia wydań znajduje się wyłącznie w `CHANGELOG.md`.
+> [Informacje o wydaniach](RELEASE_NOTES.md) · Najpierw zainstaluj aplikację, potem wybierz tę samą wersję w HACS. Przed aktualizacją sprawdź kanał i wymagany restart.
 
 ---
 
@@ -89,6 +88,16 @@ The base is the `custom1(T)` curve. The controller may apply a limited trim, but
 AI runs locally and does not send the model to external services. Learning uses qualified samples assigned to the `idle`, `low`, `medium`, and `high` load buckets. The model can operate in Learning mode or in a limited Assist mode.
 
 On the card, the **AI Cooling** tile expands the complete diagnostics view: bucket maturity, samples, prediction, model coverage, load classification, sample qualification diagnostics, and grid suggestions. The section is collapsed by default.
+
+#### Reading the cooling log
+
+| App log | What to check |
+|---|---|
+| `Cooling Sample` | Compare RPM at similar PWM and power. Samples use existing telemetry about every two minutes. Zero RPM means a measured stop. `na` marks unavailable readings. |
+| `Adaptive Curve Observe` | Divide `trim_at_limit` by `window`. For example, 900 s in 1800 s means the positive correction reached its limit for half the window. The fan can still be below 100% PWM. |
+| `+temp` after `+qual` | For medium and high loads, `W` means the mean temperature failed the check, `I` the current reading and `WI` both. The errors `w` and `i` are signed differences from the target in °C. |
+
+These readings are in the App log. The HACS integration exposes the existing entities. PMIC temperature measures the chip. Record room temperature separately.
 
 ### 7. CPU / Overclocking
 
@@ -254,6 +263,16 @@ Bazą jest krzywa `custom1(T)`. Regulator może nakładać ograniczony trim, ale
 AI działa lokalnie i nie wysyła modelu do usług zewnętrznych. Uczenie wykorzystuje próbki jakościowe przypisane do bucketów obciążenia `idle`, `low`, `medium`, `high`. Model może pracować w trybie Learning lub ograniczonym Assist.
 
 Na karcie kafelek **AI Cooling** rozwija pełną diagnostykę: dojrzałość bucketu, próbki, predykcję, pokrycie modelu, klasyfikację obciążenia, diagnostykę kwalifikacji i sugestie siatki. Sekcja jest domyślnie zwinięta.
+
+#### Jak czytać log chłodzenia
+
+| Wpis aplikacji | Co sprawdzić |
+|---|---|
+| `Cooling Sample` | Porównaj obroty przy podobnym PWM i mocy. Aplikacja zapisuje dostępne odczyty co około dwie minuty. 0 RPM oznacza zmierzony postój, a `na` brak wiarygodnego odczytu. |
+| `Adaptive Curve Observe` | Podziel `trim_at_limit` przez `window`. Na przykład 900 s z 1800 s oznacza, że korekta osiągała górny limit przez połowę czasu. Wentylator może wtedy pracować poniżej 100% PWM. |
+| `+temp` po `+qual` | Przy średnim i wysokim obciążeniu `W` oznacza blokadę przez średnią temperaturę, `I` przez odczyt chwilowy, a `WI` przez oba warunki. Pola `w` i `i` podają odchylenia od celu w °C ze znakiem. |
+
+Te dane znajdziesz w logu aplikacji. Integracja HACS udostępnia dotychczasowe encje. Temperatura PMIC dotyczy układu zasilania. Temperaturę pomieszczenia zanotuj oddzielnie.
 
 ### 7. CPU / Overclocking
 

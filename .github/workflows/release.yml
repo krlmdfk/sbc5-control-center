@@ -147,6 +147,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           RELEASE_DATE: ${{ inputs.release_date }}
+          RELEASE_CHANNEL: ${{ inputs.release_channel }}
           RESTART_REQUIRED: ${{ inputs.restart_required }}
           SUMMARY_EN: ${{ inputs.summary_en }}
           SUMMARY_PL: ${{ inputs.summary_pl }}
@@ -155,6 +156,7 @@ jobs:
           args=(
             --version "$VERSION"
             --restart-required "$RESTART_REQUIRED"
+            --release-channel "$RELEASE_CHANNEL"
             --summary-en "$SUMMARY_EN"
             --summary-pl "$SUMMARY_PL"
           )
@@ -169,6 +171,7 @@ jobs:
       - name: Build and verify install/update package
         run: |
           mkdir -p dist
+          python scripts/release_notes.py "${{ inputs.version }}" --output dist/RELEASE_NOTES.md
           python scripts/build_local_update.py --output "dist/SBC5_UPDATE_${{ inputs.version }}.zip"
           python scripts/build_local_update.py --verify-only --output "dist/SBC5_UPDATE_${{ inputs.version }}.zip"
           python local_apps/sbc5_control_center/zip_security_preflight.py "dist/SBC5_UPDATE_${{ inputs.version }}.zip"
@@ -182,7 +185,7 @@ jobs:
           path: |
             dist/SBC5_UPDATE_${{ inputs.version }}.zip
             dist/SBC5_UPDATE_${{ inputs.version }}.zip.sha256
-            RELEASE_NOTES_${{ inputs.version }}.md
+            dist/RELEASE_NOTES.md
 
       - name: Verify HACS repository token
         if: ${{ !inputs.dry_run }}
@@ -236,6 +239,7 @@ jobs:
             --version "$VERSION" \
             --summary-en "$SUMMARY_EN" \
             --summary-pl "$SUMMARY_PL"
+          cmp RELEASE_NOTES.md /tmp/sbc5-hacs/RELEASE_NOTES.md
           cd /tmp/sbc5-hacs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -253,7 +257,7 @@ jobs:
               # exactly three generated documentation files and nothing else.
               while IFS= read -r -d '' changed_path; do
                 case "$changed_path" in
-                  README.md|info.md|"RELEASE_NOTES_${VERSION}.md") ;;
+                  README.md|info.md|RELEASE_NOTES.md) ;;
                   *)
                     echo "Existing HACS $VERSION differs in non-documentation file: $changed_path" >&2
                     exit 1
@@ -353,7 +357,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$MAIN_SHA" \
             --title "SBC5 Control Center ${VERSION} (${{ inputs.release_channel }})" \
-            --notes-file "RELEASE_NOTES_${VERSION}.md" \
+            --notes-file dist/RELEASE_NOTES.md \
             "${release_flags[@]}" \
             "dist/SBC5_UPDATE_${VERSION}.zip" \
             "dist/SBC5_UPDATE_${VERSION}.zip.sha256"
@@ -376,7 +380,7 @@ jobs:
             --repo "$HACS_REPO" \
             --target "$HACS_SHA" \
             --title "SBC5 Control Center Integration ${VERSION} (${{ inputs.release_channel }})" \
-            --notes-file "/tmp/sbc5-hacs/RELEASE_NOTES_${VERSION}.md" \
+            --notes-file dist/RELEASE_NOTES.md \
             "${release_flags[@]}" \
             "$RUNNER_TEMP/SBC5_Control_Center_Integration.zip"
 

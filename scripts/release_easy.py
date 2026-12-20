@@ -3,7 +3,7 @@
 
 prepare: pull both repos, bump main version, render HACS repo, validate, commit both.
 publish: manual/idempotent fallback for tags and GitHub Releases.
-After prepare --push, repository workflows publish releases automatically after green CI.
+Use the guarded release workflow for coordinated publication.
 """
 from __future__ import annotations
 import argparse
@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+import release_notes
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "local_apps" / "sbc5_control_center"
@@ -72,7 +74,7 @@ def prepare(args) -> int:
     if args.push:
         run(["git", "push", "origin", "main"], ROOT)
         run(["git", "push", "origin", "main"], hacs)
-        print("\nPushed both main branches. Green CI will trigger automatic tags and GitHub Releases in both repositories.")
+        print("\nPushed both main branches. Check CI before any explicit publication.")
     else:
         print("\nPrepared and committed both repositories.")
         print("Push when ready:")
@@ -132,6 +134,9 @@ def publish(args) -> int:
     ensure_remote_head(ROOT)
     ensure_remote_head(hacs)
 
+    notes = release_notes.current(args.version)
+    if (ROOT / release_notes.NAME).read_bytes() != (hacs / release_notes.NAME).read_bytes():
+        raise SystemExit("The App and HACS release notes differ")
     tag_and_push(ROOT, args.version, f"SBC5 Control Center {args.version}")
     tag_and_push(hacs, args.version, f"SBC5 Control Center Integration {args.version}")
 
@@ -153,10 +158,11 @@ def publish(args) -> int:
             run([
                 "gh", "release", "create", args.version,
                 "--title", title,
-                "--notes-file", f"RELEASE_NOTES_{args.version}.md",
+                "--notes", notes,
+                *([] if release_notes.channel(notes) == "Stable" else ["--prerelease"]),
             ], repo)
     else:
-        print("Tags pushed. Create GitHub Releases from the two RELEASE_NOTES files, or rerun with --github-release when gh is configured.")
+        print("Tags pushed. Create GitHub Releases from the current section of RELEASE_NOTES.md, or rerun with --github-release when gh is configured.")
     return 0
 
 
