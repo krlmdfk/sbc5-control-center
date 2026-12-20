@@ -1,14 +1,14 @@
 {
-  "version": "3.3.10",
-  "release_date": "2026-12-19",
+  "version": "3.3.11",
+  "release_date": "2026-12-20",
   "restart_required": "home_assistant",
-  "summary": "Improved thermal prediction, Steady Bias diagnostics and AI Cooling learning.",
-  "package_version": "3.3.10",
-  "card_ui_version": "3.3.10",
+  "summary": "Added fan RPM and power logs, time at the trim limit and AI learning diagnostics.",
+  "package_version": "3.3.11",
+  "card_ui_version": "3.3.11",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Usprawniono predykcję temperatury, diagnostykę Steady Bias i mechanizmy uczenia AI Cooling."
+  "summary_pl": "Dodano logi obrotów i mocy, czas na limicie korekty i diagnostykę uczenia AI."
 }

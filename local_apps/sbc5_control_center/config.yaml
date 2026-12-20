@@ -1,7 +1,7 @@
 name: SBC5 Control Center
-version: 3.3.10
+version: 3.3.11
 slug: sbc5_control_center
-description: "SBC5 Control Center 3.3.10 — Improved thermal prediction, Steady Bias diagnostics and AI Cooling learning."
+description: "SBC5 Control Center 3.3.11 — Added fan RPM and power logs, time at the trim limit and AI learning diagnostics."
 arch:
 - aarch64
 machine:

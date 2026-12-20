@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.11 — 2026-12-20
+
+### English
+
+#### Changed
+
+- Added fan RPM and power logs, time at the trim limit and AI learning diagnostics.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Dodano logi obrotów i mocy, czas na limicie korekty i diagnostykę uczenia AI.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.10 — 2026-12-19
 
 ### English
