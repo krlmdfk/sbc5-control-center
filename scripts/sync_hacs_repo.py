@@ -6,6 +6,8 @@ import json
 import shutil
 from pathlib import Path
 
+import release_notes
+
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = "sbc5_control_center"
 
@@ -28,7 +30,12 @@ def main() -> int:
         raise SystemExit(f"Destination is not a git clone: {dest}")
 
     release = json.loads((ROOT / "local_apps" / "sbc5_control_center" / "release.json").read_text(encoding="utf-8"))
+    if args.version != release["version"]:
+        raise SystemExit("HACS version must match the prepared App version")
+    body = release_notes.current(args.version)
+    release_notes.sync(dest, args.version)
     values = {
+        "CHANNEL": release_notes.channel(body),
         "VERSION": args.version,
         "HA_CORE_MIN": str(release.get("minimum_home_assistant_core", "2026.10.1")),
         "SUMMARY_EN": args.summary_en.strip(),
@@ -47,9 +54,6 @@ def main() -> int:
     for name in ("README.md", "info.md"):
         text = render((tmpl_dir / (name + ".template")).read_text(encoding="utf-8"), values)
         (dest / name).write_text(text, encoding="utf-8")
-
-    notes = render((tmpl_dir / "RELEASE_NOTES.md.template").read_text(encoding="utf-8"), values)
-    (dest / f"RELEASE_NOTES_{args.version}.md").write_text(notes, encoding="utf-8")
 
     # Release 3.2.3+ ships an explicit integration ZIP so GitHub can count
     # HACS package downloads. Preserve earlier release behavior.

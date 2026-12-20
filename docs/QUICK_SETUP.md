@@ -5,7 +5,6 @@
 </p>
 
 
-> Update delivery: Home Assistant Apps uses the repository `config.yaml` version; HACS uses published GitHub Releases. Both repositories publish releases automatically after green CI.
 # SBC5 Control Center — Quick Setup Guide / Szybka konfiguracja
 
 **[Main App / Główna aplikacja](https://github.com/krlmdfk/sbc5-control-center)** · **[HACS Integration / Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration)**
@@ -15,6 +14,8 @@
 ---
 
 ## English
+
+Check the [release channel and restart instructions](../RELEASE_NOTES.md) for both components.
 
 ### 1. Requirements
 
@@ -104,6 +105,8 @@ Full documentation: `DOCUMENTATION.md`.
 ---
 
 ## Polski
+
+Sprawdź [kanał wydania i wymagany restart](../RELEASE_NOTES.md) dla obu składników.
 
 ### 1. Wymagania
 

@@ -37,7 +37,7 @@ jobs:
         run: |
           version=$(python -c 'import json; print(json.load(open("local_apps/sbc5_control_center/release.json"))["version"])')
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          test -f "RELEASE_NOTES_${version}.md"
+          test -s RELEASE_NOTES.md
           # 3.2.1+ uses one explicitly approved manual release workflow.
           # Never race that workflow with a second automatic publisher.
           if [ "$version" != "3.2.0" ]; then
@@ -97,6 +97,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          python scripts/release_notes.py "$VERSION" --output "$RUNNER_TEMP/RELEASE_NOTES.md"
           ASSET="SBC5_UPDATE_${VERSION}.zip"
           if ! git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
             git config user.name "github-actions[bot]"
@@ -107,5 +108,5 @@ jobs:
           gh release create "$VERSION" \
             --verify-tag \
             --title "SBC5 Control Center $VERSION" \
-            --notes-file "RELEASE_NOTES_${VERSION}.md" \
+            --notes-file "$RUNNER_TEMP/RELEASE_NOTES.md" \
             "$ASSET"

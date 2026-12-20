@@ -2,6 +2,8 @@
 
 **Wersja 3.3.11 | Raspberry Pi 5 | HA OS 18.3+ | Core 2026.10.1+**
 
+[Release notes / Informacje o wydaniach](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
+
 SBC5 monitoruje Raspberry Pi 5, steruje Active Cooler i obsługuje Adaptive PWM, AI Cooling, Thermal Predictor, profile CPU/GPU oraz diagnostykę zasilania i firmware.
 
 ## Polski

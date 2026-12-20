@@ -14,7 +14,7 @@
 
 Native Home Assistant companion integration for **SBC5 Control Center** on Raspberry Pi 5.
 
-**Version:** {{VERSION}}
+**Version** {{VERSION}} · {{CHANNEL}}
 
 **Home Assistant:** >= {{HA_CORE_MIN}}
 
@@ -26,6 +26,10 @@ For the **complete SBC5 Lovelace dashboard**, also install through HACS: **Mushr
 
 {{SUMMARY_EN}}
 
+[App and HACS release notes](https://github.com/krlmdfk/sbc5-control-center-integration/blob/main/RELEASE_NOTES.md) · [Stable releases](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+
+Install the matching App version first. The App records fan speed, PWM, power and AI learning checks in its log. HACS manages the Home Assistant integration and its existing entities.
+
 **[Open the required SBC5 Control Center App →](https://github.com/krlmdfk/sbc5-control-center)**
 
 ---
@@ -34,7 +38,7 @@ For the **complete SBC5 Lovelace dashboard**, also install through HACS: **Mushr
 
 Natywna integracja towarzysząca Home Assistant dla **SBC5 Control Center** na Raspberry Pi 5.
 
-**Wersja:** {{VERSION}}
+**Wersja** {{VERSION}} · {{CHANNEL}}
 
 **Home Assistant:** >= {{HA_CORE_MIN}}
 
@@ -45,5 +49,9 @@ Aplikacja dostarcza telemetrię hosta Raspberry Pi 5 oraz usługi sterujące. In
 Dla **kompletnego dashboardu Lovelace SBC5** zainstaluj również przez HACS: **Mushroom**, **card-mod** i **ApexCharts Card**. Sama natywna integracja może działać bez tych kart frontendowych.
 
 {{SUMMARY_PL}}
+
+[Informacje o wydaniach aplikacji i HACS](https://github.com/krlmdfk/sbc5-control-center-integration/blob/main/RELEASE_NOTES.md) · [Wersje stabilne](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+
+Najpierw zainstaluj zgodną wersję aplikacji. W jej logu znajdziesz obroty, PWM, moc i przyczyny wstrzymania uczenia AI. HACS zarządza integracją Home Assistant i jej dotychczasowymi encjami.
 
 **[Otwórz wymaganą aplikację SBC5 Control Center →](https://github.com/krlmdfk/sbc5-control-center)**

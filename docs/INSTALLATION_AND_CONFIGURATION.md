@@ -61,6 +61,16 @@ AI działa lokalnie i nie wysyła modelu do usług zewnętrznych. Model utrzymuj
 - **Learning** — nie zmienia PWM.
 - **Assist** — może dodać ograniczoną korektę (domyślnie ±5%) dopiero po uzyskaniu wymaganej liczby próbek; zabezpieczenia kierunku mają pierwszeństwo.
 
+### Jak czytać log chłodzenia
+
+| Wpis aplikacji | Co sprawdzić |
+|---|---|
+| `Cooling Sample` | Porównaj obroty przy podobnym PWM i mocy. Aplikacja zapisuje dostępne odczyty co około dwie minuty. 0 RPM oznacza zmierzony postój, a `na` brak wiarygodnego odczytu. |
+| `Adaptive Curve Observe` | Podziel `trim_at_limit` przez `window`. Na przykład 900 s z 1800 s oznacza, że korekta osiągała górny limit przez połowę czasu. Wentylator może wtedy pracować poniżej 100% PWM. |
+| `+temp` po `+qual` | Przy średnim i wysokim obciążeniu `W` oznacza blokadę przez średnią temperaturę, `I` przez odczyt chwilowy, a `WI` przez oba warunki. Pola `w` i `i` podają odchylenia od celu w °C ze znakiem. |
+
+Te dane znajdziesz w logu aplikacji. Integracja HACS udostępnia dotychczasowe encje. Temperatura PMIC dotyczy układu zasilania. Temperaturę pomieszczenia zanotuj oddzielnie.
+
 ## 7. CPU Profile Manager / Overclocking
 ### 7.1 Presety
 | Profil | Oczekiwane `arm_freq` | Charakter |

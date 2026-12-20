@@ -2,7 +2,9 @@
 
 > **Lokalne centrum sterowania, diagnostyki i optymalizacji Raspberry Pi 5 dla Home Assistant OS.**
 
-**Stable · v3.3.11 · Card UI 3.3.11 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0**
+**<!-- channel -->Field-test<!-- /channel --> · v3.3.11 · Card UI 3.3.11 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0**
+
+[Informacje o wydaniach](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
 
 SBC5 Control Center łączy Active Cooler, Adaptive PWM, lokalne AI Cooling, telemetrię Raspberry Pi 5, profile CPU/OC i GPU/V3D/ISP, zarządzanie `config.txt`, Restart Manager oraz bezpieczne lokalne aktualizacje.
 
@@ -59,16 +61,16 @@ Home Assistant OS
 4. Dodaj/synchronizuj główną kartę Lovelace.
 5. Zmieniaj profile CPU/GPU etapami i restartuj host tylko wtedy, gdy Restart Manager zgłosi realną zmianę boot.
 
-Pełna ścieżka: [`docs/QUICK_SETUP.md`](docs/QUICK_SETUP.md).
+Pełna ścieżka: [`docs/QUICK_SETUP.md`](../../docs/QUICK_SETUP.md).
 
 ## Dokumentacja
 
-- [Informacje o aktualnym stanie](INFO.md)
-- [Pełna dokumentacja](DOCUMENTATION.md)
-- [Quick Setup](docs/QUICK_SETUP.md)
+- [Informacje o aktualnym stanie](../../INFO.md)
+- [Pełna dokumentacja](../../DOCUMENTATION.md)
+- [Quick Setup](../../docs/QUICK_SETUP.md)
 - [Changelog](CHANGELOG.md)
-- [Reference `config.txt`](docs/CONFIG_TXT_REFERENCE.md)
-- [Aktualizacje lokalne](docs/LOCAL_ZIP_UPDATE.md)
+- [Reference `config.txt`](../../docs/CONFIG_TXT_REFERENCE.md)
+- [Aktualizacje lokalne](../../docs/LOCAL_ZIP_UPDATE.md)
 
 ## Zgodność i bezpieczeństwo
 

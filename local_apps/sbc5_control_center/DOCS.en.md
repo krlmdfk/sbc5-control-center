@@ -4,6 +4,8 @@
 **Card UI:** 3.3.11
 
 **Load model:** temperature/RPM/PWM use the lightweight 5 s path, Adaptive PWM runs every 10 s, full bridge telemetry every 15 s, the compact AI relay is evaluated every 15 s and published on change with a 5-minute keepalive, the heavy host relay every 30 s, and Supervisor profile reconciliation every 30 s. Diagnostic AI history entities remain sampled every 30 s.
+[Release notes and restart instructions](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
+
 **Minimum:** HA OS 18.3, Home Assistant Core 2026.10.1
 
 The complete first-run procedure is maintained separately in `QUICK_SETUP.md`.
@@ -15,6 +17,16 @@ The project consists of the Home Assistant App runtime, the native `sbc5_control
 
 ## Cooling
 Adaptive PWM uses the generated/custom `custom1(T)` curve as its absolute base and adds bounded ±12 pp trim. It includes deadband, confirmation cycles, anti-windup, sign guard, deadband decay, slew limiting and emergency full-fan behavior. Local AI Cooling is secondary to these safeguards.
+
+### Reading the cooling log
+
+| App log | What to check |
+|---|---|
+| `Cooling Sample` | Compare RPM at similar PWM and power. Samples use existing telemetry about every two minutes. Zero RPM means a measured stop. `na` marks unavailable readings. |
+| `Adaptive Curve Observe` | Divide `trim_at_limit` by `window`. For example, 900 s in 1800 s means the positive correction reached its limit for half the window. The fan can still be below 100% PWM. |
+| `+temp` after `+qual` | For medium and high loads, `W` means the mean temperature failed the check, `I` the current reading and `WI` both. The errors `w` and `i` are signed differences from the target in °C. |
+
+These readings are in the App log. The HACS integration exposes the existing entities. PMIC temperature measures the chip. Record room temperature separately.
 
 ## CPU/OC
 Presets map directly to Factory/2400, Mild/2500, Balanced/2600, Performance/2800 and Experimental/3000 MHz. Presets are a Single Source of Truth. Advanced manual fields are only used in Advanced mode. Real boot changes require a host reboot and are confirmed by Boot Verification using saved `arm_freq` plus live maximum CPU frequency.

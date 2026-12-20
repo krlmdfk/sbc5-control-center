@@ -59,7 +59,7 @@ def check() -> None:
         hacs_manifest = json.loads((hacs / "manifest.json").read_text(encoding="utf-8"))
         assert hacs_manifest["version"] == "3.2.1"
         assert (hacs / ".hacs_managed").is_file()
-        assert (dest / "RELEASE_NOTES_3.2.1.md").is_file()
+        assert (dest / "RELEASE_NOTES.md").read_bytes() == (ROOT / "RELEASE_NOTES.md").read_bytes()
         assert (dest / "hacs.json").is_file()
         assert "2026.10.1" in (dest / "hacs.json").read_text(encoding="utf-8")
         # The dry-run must never create an HACS release/tag in the actual repo.
