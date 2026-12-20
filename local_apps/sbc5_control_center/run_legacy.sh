@@ -7195,6 +7195,7 @@ collect_boot_configuration() {
 }
 
 collect_pmic_telemetry() {
+  SYS_PMIC_SAMPLE_EPOCH=0
   SYS_PMIC_AVAILABLE="false"
   SYS_INPUT_VOLTAGE_V="null"
   SYS_PMIC_POWER_W="null"
@@ -7206,13 +7207,14 @@ collect_pmic_telemetry() {
   SYS_PMIC_RAILS_JSON='[]'
   SYS_PMIC_SOURCE="unavailable"
 
-  local bin="" out="" line key rail value v a power total="0" item tempout
+  local bin="" out="" line key rail value v a power total="0" item tempout read_epoch=0
   local -a items=()
   declare -A currents=()
   declare -A volts=()
 
   for bin in /usr/bin/vcgencmd /opt/vc/bin/vcgencmd /bin/vcgencmd; do
     [ -x "$bin" ] || continue
+    read_epoch="${EPOCHREALTIME%%.*}"
     out="$("$bin" pmic_read_adc 2>/dev/null || true)"
     case "$out" in ''|error=*) continue ;; esac
     printf '%s\n' "$out" | grep -Eq '(current|volt)\(' || { out=""; continue; }
@@ -7256,6 +7258,7 @@ collect_pmic_telemetry() {
     SYS_PMIC_RAILS_JSON="$(printf '%s\n' "${items[@]}" | jq -s 'sort_by(.rail)')"
     SYS_PMIC_POWER_W="$(awk -v v="$total" 'BEGIN{printf "%.3f", v}')"
     SYS_PMIC_AVAILABLE="true"
+    SYS_PMIC_SAMPLE_EPOCH="$read_epoch"
     SYS_PMIC_SOURCE="vcgencmd:pmic_read_adc"
   fi
 
@@ -7843,8 +7846,28 @@ collect_extended_system_info_cached() {
   fi
 }
 
+# Observe existing readings only. Never trigger a sensor read or update fan state.
+log_cooling_sample() {
+  local now="$1" temp="$2" rpm="$3" pwm="$4" pct="$5"
+  local last="${SYS_PMIC_SAMPLE_EPOCH:-0}" age=na pmic=na core=na pmic_temp=na
+  # read_cpu_temp_millideg uses zero as its missing-value fallback.
+  [[ "$temp" =~ ^-?[0-9]+$ && "$temp" != 0 ]] || temp=na
+  [[ "$rpm" =~ ^[0-9]+$ ]] || rpm=na
+  [[ "$pwm" =~ ^[0-9]+$ ]] && [ "$pwm" -le 255 ] 2>/dev/null || pct=na
+  if [[ "$last" =~ ^[1-9][0-9]{0,10}$ ]] && [ "$now" -ge "$last" ]; then
+    age=$((now - last))
+    # PMIC normally refreshes every 30s. Drop older data in degraded mode.
+    if [ "$age" -le 45 ] && [ "${SYS_PMIC_AVAILABLE:-false}" = true ]; then
+      [[ "${SYS_PMIC_POWER_W:-}" =~ ^[0-9]+([.][0-9]+)?$ ]] && pmic="$SYS_PMIC_POWER_W"
+      [[ "${SYS_CORE_POWER_W:-}" =~ ^[0-9]+([.][0-9]+)?$ ]] && core="$SYS_CORE_POWER_W"
+      [[ "${SYS_PMIC_TEMP_C:-}" =~ ^[0-9]+([.][0-9]+)?$ ]] && pmic_temp="$SYS_PMIC_TEMP_C"
+    fi
+  fi
+  log "Cooling Sample: temp_mC=$temp rpm=$rpm pwm_pct=$pct cores_pct=${SYS_CPU_CORE_USAGE_JSON:-null} pmic_w=$pmic core_w=$core pmic_temp_c=$pmic_temp pmic_age_s=$age"
+}
+
 publish_telemetry_snapshot() {
-  local rpm="0" pwm="0" level="0" max_level="0" temp_milli="0" temp_c="0.0" pct="0"
+  local rpm="" pwm="" level="0" max_level="0" temp_milli="0" temp_c="0.0" pct="0"
   local temp_sign="" temp_abs="0" temp_tenths="0" fan_type="" f="" p="" d="" tmp="" now=""
   local cycle_start_us="0" power_end_us="0" extended_end_us="0" cycle_end_us="0"
   local fan_calibration_json='{"state":"not_calibrated","grid_resolution_percent":1,"map_points":0}'
@@ -7860,9 +7883,9 @@ publish_telemetry_snapshot() {
 
   for f in /sys/devices/platform/cooling_fan/hwmon/hwmon*/fan1_input; do
     [ -r "$f" ] || continue
-    IFS= read -r rpm < "$f" 2>/dev/null || rpm=0
+    IFS= read -r rpm < "$f" 2>/dev/null || rpm=""
     p="${f%fan1_input}pwm1"
-    [ -r "$p" ] && { IFS= read -r pwm < "$p" 2>/dev/null || pwm=0; }
+    [ -r "$p" ] && { IFS= read -r pwm < "$p" 2>/dev/null || pwm=""; }
     break
   done
 
@@ -7875,6 +7898,8 @@ publish_telemetry_snapshot() {
     break
   done
 
+  # Keep missing readings distinct from a stopped fan in diagnostics only.
+  local raw_rpm="$rpm" raw_pwm="$pwm"
   case "$rpm" in ''|*[!0-9]*) rpm=0 ;; esac
   case "$pwm" in ''|*[!0-9]*) pwm=0 ;; esac
   case "$level" in ''|*[!0-9]*) level=0 ;; esac
@@ -7903,6 +7928,9 @@ publish_telemetry_snapshot() {
   mkdir -p "$(dirname "$TELEMETRY_STATE_FILE")" 2>/dev/null || return 1
   tmp="${TELEMETRY_STATE_FILE}.tmp.$$"
   now="${EPOCHREALTIME%%.*}"
+  if [ "${1:-}" = cooling_sample ]; then
+    log_cooling_sample "$now" "$temp_milli" "$raw_rpm" "$raw_pwm" "$pct"
+  fi
   jq -n \
     --argjson fan_calibration "$fan_calibration_json" --argjson ai_cooling "$ai_cooling_json" --argjson platform_compatibility "$platform_compatibility_json" \
     --argjson sample_epoch "$now" \
@@ -9527,10 +9555,16 @@ adaptive_pwm_controller_loop() {
   done
 }
 telemetry_publisher_loop() {
+  local next_cooling_sample=0 sample_kind=""
   # Offset telemetry from Adaptive/AI cycles to avoid synchronized CPU spikes.
   sleep 7
   while true; do
-    publish_telemetry_snapshot || true
+    sample_kind=""
+    if [ "$SECONDS" -ge "$next_cooling_sample" ]; then
+      sample_kind=cooling_sample
+      next_cooling_sample=$((SECONDS + 120))
+    fi
+    publish_telemetry_snapshot "$sample_kind" || true
     publish_performance_state || true
     sleep "$TELEMETRY_PUBLISH_INTERVAL_SECONDS"
   done

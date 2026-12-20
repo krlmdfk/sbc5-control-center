@@ -218,12 +218,13 @@ def curve_point(t, sat=1, error=900, raw_error=900, trend=0, target=49000,
                 mode="automatic", action="curve_hold", reentry="false"):
     return (t, sat, error, raw_error, trend, target, mode, action, reentry)
 
-def curve_replay(samples):
+def curve_replay(samples, trim_at=lambda t: 12, limit=12):
     script = [shadow_init, "ADAPTIVE_PWM_INTERVAL_SECONDS=10",
-              "desired=63; adaptive_trim=12; effective_trim=12; curve_state=51",
+              f"desired=63; adaptive_trim_limit={limit}; effective_trim=12; curve_state=51",
               "log() { printf '%s\\n' \"$*\" >&2; }"]
     for now, sat, error, raw_error, trend, target, mode, action, reentry in samples:
         script.extend([
+            f"adaptive_trim={trim_at(now)}",
             f"steady_now={now}; shadow_sat={sat}; error={error}; target_milli={target}",
             f"temp_milli={target+raw_error}; thermal_trend_fused_milli={trend}",
             f"COOLING_CONTROL_MODE={mode}; action={action}; reentry_cycle={reentry}",
@@ -235,7 +236,7 @@ def curve_replay(samples):
     outputs = result.stdout.splitlines()
     assert len(outputs) == len(samples), outputs[-5:]
     for row, sample in zip(outputs, samples):
-        assert row.split(":")[3:] == ["63", "12", "12", "51", sample[7]], row
+        assert row.split(":")[3:] == ["63", str(trim_at(sample[0])), "12", "51", sample[7]], row
     return outputs, result.stderr.splitlines()
 
 # Exactly half the measured window is qualifying. No first-sample credit.
@@ -246,6 +247,19 @@ assert rows[-2].startswith("1790:900:false:")
 assert rows[-1].startswith("0:0:true:")
 assert len(logs) == 1 and "window=1800s warm_saturated=900s review=true" in logs[0], logs
 assert "no_curve_write=true" in logs[0]
+assert "trim_at_limit=1800s trim_limit_pp=12" in logs[0]
+
+# Count elapsed time at the configured cap even when the review gates fail.
+# Unequal intervals: 7 s at the cap, then 13 s below. The final tick is not
+# credited until the following window. The negative limit is not a warm cap.
+ticks = [t for start in range(0, 3600, 20) for t in (start, start + 7)] + [3600]
+_, logs = curve_replay([curve_point(t, sat=0) for t in ticks],
+                       trim_at=lambda t: 8 if t < 1800 and t % 20 == 0 else -8, limit=8)
+assert "trim_at_limit=630s trim_limit_pp=8" in logs[0] and "review=false" in logs[0]
+assert "trim_at_limit=0s" in logs[1]
+_, logs = curve_replay([curve_point(t, sat=0) for t in range(0, 1801, 10)],
+                       trim_at=lambda t: 0, limit=0)
+assert "trim_at_limit=0s" in logs[0]
 
 # 890 seconds is below the 50% threshold. Non-overlapping windows
 # must not carry the first window's positive review into a cold second window.
@@ -288,6 +302,12 @@ for reset in (curve_point(140), curve_point(50), curve_point(110, target=50000),
     rows, logs = curve_replay([curve_point(t) for t in range(0, 101, 10)] + [reset])
     assert rows[-1].startswith("0:0:false:"), rows[-1]
     assert not logs
+    start = reset[0] + 10
+    _, logs = curve_replay([curve_point(t) for t in range(0, 101, 10)] + [reset] +
+                           [curve_point(t, sat=0, target=reset[5])
+                            for t in range(start, start + 1801, 10)],
+                           trim_at=lambda t: 12 if t < reset[0] else 4)
+    assert len(logs) == 1 and "trim_at_limit=0s" in logs[0], logs
 # Hot reload sets controller_state=-1; the actual ownership-entry reset
 # follows that condition even if the configured target has not changed.
 entry = patched.index('    if [ "$controller_state" -lt 0 ] 2>/dev/null; then\n      local kernel_profile_match=true')

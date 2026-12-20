@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import json
+import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'local_apps/sbc5_control_center'
@@ -63,5 +65,59 @@ assert 'gh release create' in auto_release
 assert 'gh release view' in auto_release
 assert 'exists=true' in auto_release
 assert '--clobber' not in auto_release
+
+# Replay the real sampling path with a fake hwmon directory and clock.
+# Stop immediately before JSON generation. No host files or services are used.
+sample = legacy[legacy.index("log_cooling_sample() {"):legacy.index(
+    "  jq -n", legacy.index("publish_telemetry_snapshot() {"))]
+loop = legacy[legacy.index("telemetry_publisher_loop() {"):legacy.index("show_status() {")]
+with tempfile.TemporaryDirectory() as td:
+    sample = sample.replace("/sys/", td + "/sys/")
+    hwmon = Path(td) / "sys/devices/platform/cooling_fan/hwmon/hwmon0"
+    hwmon.mkdir(parents=True)
+    script = sample + r'''
+  echo "mirror=$rpm/$pwm/$pct"
+}
+''' + loop.replace('"$SECONDS"', '"$clock"').replace('SECONDS + 120', 'clock + 120') + r'''
+log() { echo "$*"; }
+read_cpu_temp_millideg() { echo 50600; }
+epoch_us() { echo 1; }
+collect_runtime_power_info() { SYS_PMIC_SAMPLE_EPOCH="${EPOCHREALTIME%%.*}"; }
+collect_extended_system_info_cached() { :; }
+FAN_CALIBRATION_STATE_FILE= AI_COOLING_STATUS_FILE= PLATFORM_COMPATIBILITY_FILE=
+TELEMETRY_STATE_FILE="$PWD/status.json" TELEMETRY_PUBLISH_INTERVAL_SECONDS=15
+SYS_PMIC_AVAILABLE=true SYS_PMIC_POWER_W=5.500 SYS_CORE_POWER_W=1.500 SYS_PMIC_TEMP_C=45
+SYS_CPU_CORE_USAGE_JSON='[12.0,13.4,25.0,10.0]'
+publish_telemetry_snapshot
+publish_telemetry_snapshot cooling_sample
+cd sys/devices/platform/cooling_fan/hwmon/hwmon0
+echo 0 >fan1_input; echo 0 >pwm1
+publish_telemetry_snapshot cooling_sample
+echo bad >fan1_input; echo 300 >pwm1
+publish_telemetry_snapshot cooling_sample
+echo 3900 >fan1_input; echo 153 >pwm1
+clock=0
+sleep() { if [ "$1" != 7 ]; then clock=$((clock + $1)); fi; }
+publish_performance_state() { if [ "$clock" -ge 120 ]; then exit 0; fi; }
+(telemetry_publisher_loop)
+SYS_PMIC_SAMPLE_EPOCH=100
+log_cooling_sample 146 0 0 0 0
+log_cooling_sample 99 50600 3900 153 60
+SYS_PMIC_AVAILABLE=false
+log_cooling_sample 101 50600 3900 153 60
+'''
+    lines = subprocess.run(["bash", "-u", "-s"], cwd=td, input=script, text=True,
+                           capture_output=True, timeout=5, check=True).stdout.splitlines()
+    assert lines[0] == "mirror=0/0/0", lines
+    assert "rpm=na pwm_pct=na" in lines[1] and lines[2] == "mirror=0/0/0"
+    assert "rpm=0 pwm_pct=0" in lines[3] and lines[4] == "mirror=0/0/0"
+    assert "rpm=na pwm_pct=na" in lines[5] and lines[6] == "mirror=0/255/100"
+    assert lines.count("mirror=3900/153/60") == 9
+    assert [i for i, line in enumerate(lines[7:-3]) if line.startswith("Cooling Sample:")] == [0, 9]
+    assert "temp_mC=50600 rpm=3900 pwm_pct=60 cores_pct=[12.0,13.4,25.0,10.0]" in lines[7]
+    assert "pmic_w=5.500 core_w=1.500 pmic_temp_c=45" in lines[7]
+    assert "temp_mC=na" in lines[-3] and "pmic_age_s=46" in lines[-3]
+    assert "pmic_age_s=na" in lines[-2]
+    assert all("pmic_w=na core_w=na pmic_temp_c=na" in line for line in lines[-3:])
 
 print('Runtime robustness regression PASS')

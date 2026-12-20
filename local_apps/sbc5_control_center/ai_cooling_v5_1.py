@@ -515,6 +515,24 @@ def _qualification_tag(status: dict[str, Any]) -> str:
     return f"+qual[g={codes or '-'},w={int(ready)},o={int(added)},s={stable}/{needed}]"
 
 
+def _temperature_tag(status: dict[str, Any]) -> str:
+    """Explain a T rejection using the actual decisions, before display rounding."""
+    reasons = status.get("qualification_active_reasons")
+    if (status.get("workload_bucket") not in TRANSIENT_BUCKETS
+            or not isinstance(reasons, list) or "temperature" not in reasons):
+        return ""
+    window_ok = status.get("qualification_temperature_window_ok")
+    instant_ok = status.get("qualification_temperature_instant_ok")
+    if type(window_ok) is not bool or type(instant_ok) is not bool or (window_ok and instant_ok):
+        return ""
+    window = status.get("temperature_window_error_c")
+    instant = status.get("temperature_error_c")
+    if not all(type(v) in (float, int) and -200 <= v <= 200 for v in (window, instant)):
+        return ""
+    gates = ("" if window_ok else "W") + ("" if instant_ok else "I")
+    return f"+temp[g={gates},w={window:+.2f},i={instant:+.2f}]"
+
+
 def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fields: list[str]):
     model, status, fields = _original_apply(model, status, fields)
 
@@ -574,6 +592,8 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
             source += f"+dyn2[q={int(observer_result['validated_pairs'])}]"
         if "+qual[" not in source:
             source += _qualification_tag(status)
+        if "+qual[" in source and "+temp[" not in source:
+            source += _temperature_tag(status)
         fields[20] = source
         status["transfer_source"] = source
     return model, status, fields
