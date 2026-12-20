@@ -53,6 +53,13 @@ SBC5 Control Center combines **Raspberry Pi 5 fan control for Home Assistant**, 
 
 It can be used as a **Raspberry Pi 5 monitoring dashboard for Home Assistant**, a temperature-aware PWM fan controller, an AI-assisted thermal management system, an overclocking and performance monitor, and a hardware diagnostics platform.
 
+### Current release — 3.3.11 Field-test
+
+- Correlated fan RPM, PWM and power logging.
+- 30-minute reports include time at the Adaptive Trim limit.
+- AI Cooling identifies instantaneous and average temperature learning blockers.
+- Existing fan settings remain unchanged. Use matching App and HACS versions; the latest documented stable release is 3.3.8.
+
 ### Project repositories
 
 | Repository | Purpose |
@@ -160,6 +167,13 @@ SBC5 Control Center is an independent project. Raspberry Pi and Home Assistant a
 
 
 SBC5 Control Center łączy sterowanie wentylatorem i Active Coolerem Raspberry Pi 5, Adaptive PWM, lokalne AI Cooling, monitoring temperatury i RPM, telemetrię Raspberry Pi 5, profile CPU/OC i GPU/V3D/ISP, zarządzanie `config.txt`, Restart Manager oraz bezpieczne lokalne aktualizacje w jednym środowisku współpracującym z Home Assistant OS.
+
+### Aktualne wydanie — 3.3.11 Field-test
+
+- Wspólne logowanie RPM wentylatora, PWM i mocy.
+- Raporty 30-minutowe uwzględniają czas na limicie Adaptive Trim.
+- AI Cooling rozróżnia blokady uczenia wynikające z temperatury chwilowej i średniej.
+- Ustawienia wentylatora pozostają bez zmian. Stosuj zgodne wersje aplikacji i HACS; ostatnie udokumentowane wydanie stabilne to 3.3.8.
 
 ### Repozytoria projektu
 
