@@ -48,6 +48,10 @@ jobs:
 
       - name: Test 3.2.4 download counters offline failure modes
         run: python scripts/test_download_counts_3_2_4.py
+
+      - name: Test migrations, parity checks and API errors
+        run: python -m unittest discover -s tests -p 'test_*.py'
+
       - name: Verify strict HACS code parity (main)
         run: python scripts/check_companion_parity.py --role app --hacs-ref main
         env:

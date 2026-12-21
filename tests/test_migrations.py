@@ -116,7 +116,9 @@ class MigrationTest(unittest.TestCase):
         manifest=json.loads((ROOT/"custom_components/sbc5_control_center/manifest.json").read_text())
         const=(ROOT/"custom_components/sbc5_control_center/const.py").read_text()
         self.assertIn(f'APP_VERSION = "{manifest["version"]}"',const)
-        self.assertEqual(manifest["version"],"3.1.36")
+        release = json.loads((ROOT / "local_apps/sbc5_control_center/release.json").read_bytes())
+        self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(manifest["version"], release["version"])
 
 if __name__=="__main__":
     unittest.main()

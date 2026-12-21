@@ -9,9 +9,9 @@ title: SBC5 Control Center — Raspberry Pi 5 Cooling, Monitoring & Control for 
 
 # SBC5 Control Center
 
-**Raspberry Pi 5 fan control, AI-assisted cooling, system monitoring, CPU/GPU profiles, overclocking and diagnostics for Home Assistant OS.**
+**Control Raspberry Pi 5 cooling and monitor CPU temperature, fan speed and power in Home Assistant OS.**
 
-**Sterowanie wentylatorem Raspberry Pi 5, chłodzenie wspomagane AI, monitoring systemu, profile CPU/GPU, overclocking i diagnostyka dla Home Assistant OS.**
+**Steruj chłodzeniem Raspberry Pi 5 i sprawdzaj temperaturę CPU, obroty wentylatora oraz pobór mocy w Home Assistant OS.**
 
 [Main repository](https://github.com/krlmdfk/sbc5-control-center) · [HACS integration](https://github.com/krlmdfk/sbc5-control-center-integration) · [Releases](https://github.com/krlmdfk/sbc5-control-center/releases) · [Issues](https://github.com/krlmdfk/sbc5-control-center/issues)
 
@@ -23,9 +23,9 @@ title: SBC5 Control Center — Raspberry Pi 5 Cooling, Monitoring & Control for 
 
 ### What is SBC5 Control Center?
 
-SBC5 Control Center is a Raspberry Pi 5 management platform built for Home Assistant OS. It combines hardware telemetry, Active Cooler control, Adaptive PWM, local AI Cooling, performance profiles, `config.txt` management, diagnostics and update/recovery workflows in one project.
+The App adjusts the Active Cooler to your target temperature. Choose a CPU or GPU profile and check the cooling log to see how fan speed and power change under load.
 
-It is designed for users who want **more than a temperature sensor**: the App/runtime manages the host-facing logic while the companion HACS integration exposes SBC5 state as native Home Assistant entities.
+The [HACS integration](https://github.com/krlmdfk/sbc5-control-center-integration) turns these readings into Home Assistant entities for dashboards and automations. Install and start the App first, then install the same version of the integration.
 
 ### Core capabilities
 
@@ -111,9 +111,9 @@ See the [Release Standard](RELEASE_STANDARD.md).
 
 ### Czym jest SBC5 Control Center?
 
-SBC5 Control Center to platforma zarządzania Raspberry Pi 5 przygotowana dla Home Assistant OS. Łączy telemetrię sprzętową, sterowanie Active Coolerem, Adaptive PWM, lokalne AI Cooling, profile wydajności, zarządzanie `config.txt`, diagnostykę oraz mechanizmy aktualizacji i recovery.
+Aplikacja reguluje obroty wentylatora Active Cooler, aby utrzymać zadaną temperaturę. Wybierz profil CPU lub GPU i sprawdź w logu, jak pod obciążeniem zmieniają się obroty i pobór mocy.
 
-Projekt jest przeznaczony dla użytkowników, którzy potrzebują **więcej niż samego odczytu temperatury**: App/runtime obsługuje logikę wymagającą dostępu do hosta, a integracja HACS wystawia stan SBC5 jako natywne encje Home Assistant.
+[Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration) udostępnia te pomiary jako encje w panelach i automatyzacjach Home Assistant. Najpierw uruchom aplikację, a potem zainstaluj integrację w tej samej wersji.
 
 ### Najważniejsze możliwości
 

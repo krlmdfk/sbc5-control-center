@@ -7,8 +7,8 @@
 <h1 align="center">SBC5 Control Center — Home Assistant Integration</h1>
 
 <p align="center">
-  Native HACS integration for Raspberry Pi 5 telemetry, diagnostics and SBC5 control state in Home Assistant.<br>
-  Natywna integracja HACS dla telemetrii Raspberry Pi 5, diagnostyki i stanu sterowania SBC5 w Home Assistant.
+  Add Raspberry Pi 5 sensors to Home Assistant dashboards and automations with the SBC5 app.<br>
+  Dodaj czujniki Raspberry Pi 5 z aplikacji SBC5 do paneli i automatyzacji Home Assistant.
 </p>
 
 <p align="center">
@@ -27,9 +27,9 @@
 </p>
 
 > [!IMPORTANT]
-> **SBC5 Control Center App/runtime is required.** This repository contains the Home Assistant integration only. The App/runtime provides the Raspberry Pi 5 host telemetry and control services used by this integration.
+> Install and start the [SBC5 Control Center app](https://github.com/krlmdfk/sbc5-control-center) first. Choose the same version in HACS.
 >
-> **Wymagana jest aplikacja/runtime SBC5 Control Center.** To repozytorium zawiera wyłącznie integrację Home Assistant. Aplikacja/runtime dostarcza telemetrię hosta Raspberry Pi 5 i usługi sterujące wykorzystywane przez integrację.
+> Najpierw zainstaluj i uruchom [aplikację SBC5 Control Center](https://github.com/krlmdfk/sbc5-control-center). W HACS wybierz tę samą wersję.
 
 **Version {{VERSION}} · {{CHANNEL}} · HACS-ready · Home Assistant ≥ {{HA_CORE_MIN}} · Apache-2.0**
 
@@ -41,7 +41,7 @@
 
 ### Overview
 
-SBC5 Control Center Integration exposes SBC5 data and control state as native Home Assistant entities and device diagnostics. It is the HACS-managed companion to the main SBC5 Control Center App/runtime.
+Track CPU temperature, fan speed (RPM), PWM and power as Home Assistant entities. Use them to plot cooling performance or trigger an alert when the CPU gets too hot.
 
 ### What you get
 
@@ -53,32 +53,11 @@ SBC5 Control Center Integration exposes SBC5 data and control state as native Ho
 | **Profiles** | CPU/GPU profile state and related diagnostics |
 | **Updates** | App/integration update visibility and version state |
 | **Restart Manager** | Native entities for restart requirements and state |
-| **Diagnostics** | Troubleshooting data without replacing the App/runtime diagnostics layer |
+| **Diagnostics** | Device and integration data for troubleshooting |
 
 ### Current release
 
-{{SUMMARY_EN}}
-
-[App and HACS release notes](https://github.com/krlmdfk/sbc5-control-center-integration/blob/main/RELEASE_NOTES.md) · [Stable releases](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
-
-Install the matching App version first. The App records fan speed, PWM, power and AI learning checks in its log. HACS manages the Home Assistant integration and its existing entities.
-
-### Architecture
-
-```text
-Raspberry Pi 5 + Home Assistant OS
-│
-├── SBC5 Control Center App/runtime
-│   ├── host access
-│   ├── cooling / AI / profile logic
-│   └── Raspberry Pi telemetry
-│
-└── SBC5 Control Center Integration (this repository)
-    ├── Home Assistant device
-    ├── sensors / binary sensors
-    ├── diagnostics / repairs
-    └── update & restart entities
-```
+[Changes and upgrade steps for {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Shared release history](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md) · [Stable release](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
 
 ### Requirements
 
@@ -124,7 +103,7 @@ Every push and pull request should pass repository validation, Home Assistant Ha
 
 ### Przegląd
 
-SBC5 Control Center Integration udostępnia dane i stan sterowania SBC5 jako natywne encje Home Assistant oraz diagnostykę urządzenia. Jest to zarządzana przez HACS integracja towarzysząca głównej aplikacji/runtime SBC5 Control Center.
+Integracja udostępnia temperaturę CPU, obroty wentylatora (RPM), sygnał PWM i pobór mocy jako encje Home Assistant. Możesz z nich utworzyć wykres chłodzenia lub ustawić powiadomienie o zbyt wysokiej temperaturze CPU.
 
 ### Co otrzymujesz
 
@@ -136,32 +115,11 @@ SBC5 Control Center Integration udostępnia dane i stan sterowania SBC5 jako nat
 | **Profile** | Stan profili CPU/GPU i powiązana diagnostyka |
 | **Aktualizacje** | Widoczność wersji oraz stanu aktualizacji aplikacji/integracji |
 | **Restart Manager** | Natywne encje wymaganego restartu i jego stanu |
-| **Diagnostyka** | Dane troubleshooting bez zastępowania warstwy diagnostycznej App/runtime |
+| **Diagnostyka** | Dane urządzenia i integracji przydatne przy rozwiązywaniu problemów |
 
 ### Aktualne wydanie
 
-{{SUMMARY_PL}}
-
-[Informacje o wydaniach aplikacji i HACS](https://github.com/krlmdfk/sbc5-control-center-integration/blob/main/RELEASE_NOTES.md) · [Wersje stabilne](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
-
-Najpierw zainstaluj zgodną wersję aplikacji. W jej logu znajdziesz obroty, PWM, moc i przyczyny wstrzymania uczenia AI. HACS zarządza integracją Home Assistant i jej dotychczasowymi encjami.
-
-### Architektura
-
-```text
-Raspberry Pi 5 + Home Assistant OS
-│
-├── SBC5 Control Center App/runtime
-│   ├── dostęp do hosta
-│   ├── chłodzenie / AI / profile
-│   └── telemetria Raspberry Pi
-│
-└── SBC5 Control Center Integration (to repozytorium)
-    ├── urządzenie Home Assistant
-    ├── sensory / binary sensors
-    ├── diagnostyka / repairs
-    └── encje aktualizacji i restartu
-```
+[Zmiany i aktualizacja do wersji {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Wspólna historia wydań](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md) · [Wersja stabilna](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
 
 ### Wymagania
 

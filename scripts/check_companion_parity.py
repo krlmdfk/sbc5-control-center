@@ -162,10 +162,12 @@ def main() -> int:
 
     try:
         errors = audit(args.role, args.app_ref, args.hacs_ref)
+        status = "DRIFT" if errors else "PASS"
     except Exception as exc:
+        status = "INCOMPLETE"
         errors = [f"Parity check incomplete: {type(exc).__name__}: {exc}"]
 
-    print("Companion parity PASS" if not errors else f"Companion parity DRIFT: {len(errors)} finding(s)")
+    print(f"Companion parity {status}" + (f": {len(errors)} finding(s)" if errors else ""))
     for error in errors:
         print(f" - {error}")
         print(f"::{'warning' if args.advisory else 'error'}::{error}")
@@ -174,9 +176,9 @@ def main() -> int:
     if summary:
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write("### Companion synchronization audit\n\n")
-            stream.write(f"Status: {'PASS' if not errors else 'DRIFT'} "
+            stream.write(f"Status: {status} "
                          f"({'advisory' if args.advisory else 'strict'})\n\n")
-            stream.write(f"App: \`{args.app_ref}\` · HACS: \`{args.hacs_ref}\`\n\n")
+            stream.write(f"App: `{args.app_ref}` · HACS: `{args.hacs_ref}`\n\n")
             for error in errors[:60]:
                 stream.write(f"- {error}\n")
     return int(bool(errors) and not args.advisory)

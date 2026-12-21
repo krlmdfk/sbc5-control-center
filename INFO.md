@@ -25,17 +25,17 @@
 
 ### Purpose
 
-For a new installation, the canonical step-by-step entry point is **[`docs/FIRST_INSTALL.md`](docs/FIRST_INSTALL.md)**.
+The App adjusts the Active Cooler to your target temperature. Choose a CPU or GPU profile and check the cooling log to see how fan speed and power change under load.
+
+The [HACS integration](https://github.com/krlmdfk/sbc5-control-center-integration) turns these readings into Home Assistant entities for dashboards and automations. Install and start the App first, then install the same version of the integration.
+
+[First installation](docs/FIRST_INSTALL.md)
 
 ### Installation and distribution model
 
 - The **App/runtime** is installed from Home Assistant **Apps** after adding `https://github.com/krlmdfk/sbc5-control-center` under **Settings → Apps → Install app → ⋮ → Repositories**.
 - The native **Home Assistant integration** is distributed separately through HACS from `https://github.com/krlmdfk/sbc5-control-center-integration`.
 - The complete Lovelace dashboard additionally requires Mushroom, card-mod and ApexCharts Card through HACS.
-
-The two repositories are intentionally separate: Apps owns the host runtime, while HACS owns `custom_components/sbc5_control_center`.
-
-SBC5 Control Center combines Active Cooler control, Adaptive PWM, local AI Cooling, CPU/OC and GPU/V3D/ISP profiles, managed `config.txt`, hardware telemetry, Restart Manager and local updates in one runtime running locally on Raspberry Pi 5 with Home Assistant OS.
 
 ### Current operating model
 
@@ -94,17 +94,17 @@ The HACS integration requires this App/runtime to be installed and running.
 
 ### Przeznaczenie
 
-Dla nowej instalacji kanonicznym przewodnikiem krok po kroku jest **[`docs/FIRST_INSTALL.md`](docs/FIRST_INSTALL.md)**.
+Aplikacja reguluje obroty wentylatora Active Cooler, aby utrzymać zadaną temperaturę. Wybierz profil CPU lub GPU i sprawdź w logu, jak pod obciążeniem zmieniają się obroty i pobór mocy.
+
+[Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration) udostępnia te pomiary jako encje w panelach i automatyzacjach Home Assistant. Najpierw uruchom aplikację, a potem zainstaluj integrację w tej samej wersji.
+
+[Pierwsza instalacja](docs/FIRST_INSTALL.md)
 
 ### Model instalacji i dystrybucji
 
 - **App/runtime** instaluje się ze sklepu **Apps** Home Assistant po dodaniu `https://github.com/krlmdfk/sbc5-control-center` w **Ustawienia → Apps → Install app / Zainstaluj aplikację → ⋮ → Repositories / Repozytoria**.
 - Natywna **integracja Home Assistant** jest dystrybuowana osobno przez HACS z `https://github.com/krlmdfk/sbc5-control-center-integration`.
 - Kompletny dashboard Lovelace wymaga dodatkowo Mushroom, card-mod i ApexCharts Card przez HACS.
-
-Rozdzielenie repozytoriów jest celowe: Apps zarządza runtime hosta, a HACS zarządza `custom_components/sbc5_control_center`.
-
-SBC5 Control Center łączy obsługę Active Coolera, Adaptive PWM, lokalne AI Cooling, profile CPU/OC i GPU/V3D/ISP, zarządzanie `config.txt`, telemetrię sprzętową, Restart Manager oraz lokalne aktualizacje w jednym runtime działającym lokalnie na Raspberry Pi 5 z Home Assistant OS.
 
 ### Aktualny model pracy
 

@@ -1,7 +1,7 @@
 name: SBC5 Control Center
 version: 3.3.11
 slug: sbc5_control_center
-description: "SBC5 Control Center 3.3.11 — Added fan RPM and power logs, time at the trim limit and AI learning diagnostics."
+description: "Raspberry Pi 5 · Fan control, CPU temperature and power / Sterowanie wentylatorem, temperatura CPU i pobór mocy"
 arch:
 - aarch64
 machine:
