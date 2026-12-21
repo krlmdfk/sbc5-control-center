@@ -4,7 +4,7 @@
 
 [Release notes / Informacje o wydaniach](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
 
-SBC5 monitoruje Raspberry Pi 5, steruje Active Cooler i obsługuje Adaptive PWM, AI Cooling, Thermal Predictor, profile CPU/GPU oraz diagnostykę zasilania i firmware.
+Steruj chłodzeniem Raspberry Pi 5 i sprawdzaj temperaturę CPU, obroty wentylatora oraz pobór mocy w Home Assistant OS.
 
 ## Polski
 
@@ -22,7 +22,7 @@ Konfiguracja rozruchu, PMIC i diagnostyka firmware mogą wymagać wyłączenia P
 
 ## English
 
-SBC5 monitors Raspberry Pi 5 and provides Active Cooler, Adaptive PWM, AI Cooling, Thermal Predictor, CPU/GPU profiles and power/firmware diagnostics.
+Control Raspberry Pi 5 cooling and monitor CPU temperature, fan speed and power in Home Assistant OS.
 
 ### Installation
 Add the [SBC5 App repository](https://github.com/krlmdfk/sbc5-control-center) to Home Assistant Apps and install the App. Then install the separate [HACS integration](https://github.com/krlmdfk/sbc5-control-center-integration) and add it under Settings → Devices & services.

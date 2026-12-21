@@ -16,6 +16,9 @@ assert list(root.glob("RELEASE_NOTES*.md")) == [root / notes.NAME]
 history = notes.entries((root / notes.NAME).read_text(encoding="utf-8"))
 current = json.loads((root / "local_apps/sbc5_control_center/release.json").read_bytes())["version"]
 assert next(iter(history)) == current
+config = Path("local_apps/sbc5_control_center/config.yaml")
+description = yaml.safe_load((root / config).read_text(encoding="utf-8"))["description"]
+assert description and current not in description
 assert "3.1.35" in history and "2.8.33" in history and "2.8.34" in history
 assert len(history) >= 75
 workflow = yaml.safe_load((root / ".github/workflows/release.yml").read_text())
@@ -39,6 +42,9 @@ with tempfile.TemporaryDirectory() as work:
         summaries = ["--summary-en", "Fan RPM.", "--summary-pl", "Obroty wentylatora."]
         run("release_prepare", "--version", version, "--release-channel", channel, *summaries,
             "--changed-en", "Fan RPM.", "--changed-pl", "Obroty wentylatora.")
+        updated_config = yaml.safe_load((app / config).read_text(encoding="utf-8"))
+        assert updated_config["version"] == version
+        assert updated_config["description"] == description
         run("release_notes", version, "--output", str(Path(work) / notes.NAME))
         body = (Path(work) / notes.NAME).read_text(encoding="utf-8")
         assert list(notes.entries(body)) == [version]
@@ -52,7 +58,10 @@ with tempfile.TemporaryDirectory() as work:
         assert (hacs / notes.NAME).read_bytes() == (app / notes.NAME).read_bytes()
         for repo in (app, hacs):
             assert list(repo.glob("RELEASE_NOTES*.md")) == [repo / notes.NAME]
-            assert notes.CHANNELS[channel] in (repo / "README.md").read_text(encoding="utf-8")
+            readme = (repo / "README.md").read_text(encoding="utf-8")
+            assert notes.CHANNELS[channel] in readme
+            assert f"/releases/tag/{version}" in readme
+        assert f"/releases/tag/{version}" in (hacs / "info.md").read_text(encoding="utf-8")
 
     archive = Path(work) / "inspection.zip"
     run("build_local_update", "--output", str(archive))

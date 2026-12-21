@@ -1,12 +1,12 @@
 # SBC5 Control Center
 
-> Local control, diagnostics and configuration center for Raspberry Pi 5 running Home Assistant OS.
+> Control Raspberry Pi 5 cooling and monitor CPU temperature, fan speed and power in Home Assistant OS.
 
 **App release:** 3.3.11 · **Card UI:** 3.3.11 · **HA OS:** `>= 18.3` · **Core:** `>= 2026.10.1` · **License:** Apache-2.0
 
 [Release notes](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
 
-SBC5 Control Center combines Active Cooler control, Adaptive PWM, local AI Cooling, CPU/PMIC/USB telemetry, guarded CPU overclocking profiles, managed `config.txt`, restart orchestration, local ZIP updates and Lovelace diagnostics.
+The App adjusts the Active Cooler to your target temperature. Choose a CPU or GPU profile and check the cooling log to see how fan speed and power change under load.
 
 ## Install from Home Assistant Apps
 

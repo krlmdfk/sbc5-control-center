@@ -7,8 +7,8 @@
 <h1 align="center">SBC5 Control Center</h1>
 
 <p align="center">
-  Raspberry Pi 5 fan control, AI-assisted cooling, system monitoring, CPU/GPU profiles, overclocking, diagnostics and optimization for Home Assistant OS.<br>
-  Centrum sterowania wentylatorem, chłodzenia AI, monitoringu, profili CPU/GPU, overclockingu, diagnostyki i optymalizacji Raspberry Pi 5 dla Home Assistant OS.
+  Control Raspberry Pi 5 cooling and monitor CPU temperature, fan speed and power in Home Assistant OS.<br>
+  Steruj chłodzeniem Raspberry Pi 5 i sprawdzaj temperaturę CPU, obroty wentylatora oraz pobór mocy w Home Assistant OS.
 </p>
 
 <p align="center">
@@ -49,16 +49,15 @@
 
 > **Installation and host access** · [International installation / Instalacja](docs/GLOBAL_INSTALL.md) · [Release gates / Warunki wydania](docs/RELEASE_STANDARD.md) · [Security audit / Audyt uprawnień](docs/SECURITY_PRIVILEGE_AUDIT_3_2_0.md). The App is distributed through a public community repository, not the official Home Assistant Apps catalog. Full host access and disabling Protection Mode are currently required; review the security warning before installation.
 
-SBC5 Control Center combines **Raspberry Pi 5 fan control for Home Assistant**, Active Cooler management, Adaptive PWM, local AI Cooling, temperature and RPM monitoring, CPU/OC and GPU/V3D/ISP profiles, managed `config.txt`, Restart Manager, hardware diagnostics and safe local updates in one Home Assistant OS companion runtime.
+The App adjusts the Active Cooler to your target temperature. Choose a CPU or GPU profile and check the cooling log to see how fan speed and power change under load.
 
-It can be used as a **Raspberry Pi 5 monitoring dashboard for Home Assistant**, a temperature-aware PWM fan controller, an AI-assisted thermal management system, an overclocking and performance monitor, and a hardware diagnostics platform.
+The [HACS integration](https://github.com/krlmdfk/sbc5-control-center-integration) turns these readings into Home Assistant entities for dashboards and automations. Install and start the App first, then install the same version of the integration.
 
-### Current release — 3.3.11 Field-test
+### Cooling diagnostics
 
-- Correlated fan RPM, PWM and power logging.
-- 30-minute reports include time at the Adaptive Trim limit.
-- AI Cooling identifies instantaneous and average temperature learning blockers.
-- Existing fan settings remain unchanged. Use matching App and HACS versions; the latest documented stable release is 3.3.8.
+The log shows fan speed (RPM), the control signal (PWM) and power together. The 30-minute report shows how long Adaptive Trim reached its limit. If AI Cooling skips a sample, check whether the current temperature, the average or both prevented learning.
+
+[Changes and upgrade steps for 3.3.11](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.11)
 
 ### Project repositories
 
@@ -66,8 +65,6 @@ It can be used as a **Raspberry Pi 5 monitoring dashboard for Home Assistant**, 
 |---|---|
 | **[sbc5-control-center](https://github.com/krlmdfk/sbc5-control-center)** | Complete project: App/runtime, native integration source, cards, package, documentation, branding and release tooling. |
 | **[sbc5-control-center-integration](https://github.com/krlmdfk/sbc5-control-center-integration)** | HACS-managed Home Assistant integration distributed separately for correct HACS ownership. |
-
-> **HACS companion integration:** the HACS repository contains only the native Home Assistant integration. It requires the **SBC5 Control Center App/runtime** from this main repository to provide Raspberry Pi host telemetry and control services.
 
 ### Highlights
 
@@ -166,14 +163,15 @@ SBC5 Control Center is an independent project. Raspberry Pi and Home Assistant a
 [Informacje o wydaniach](RELEASE_NOTES.md) obejmują aplikację i integrację HACS. Sprawdź [ostatnią wersję stabilną](https://github.com/krlmdfk/sbc5-control-center/releases/latest). Przed instalacją wersji testowej zapisz kopię danych poza Raspberry Pi.
 
 
-SBC5 Control Center łączy sterowanie wentylatorem i Active Coolerem Raspberry Pi 5, Adaptive PWM, lokalne AI Cooling, monitoring temperatury i RPM, telemetrię Raspberry Pi 5, profile CPU/OC i GPU/V3D/ISP, zarządzanie `config.txt`, Restart Manager oraz bezpieczne lokalne aktualizacje w jednym środowisku współpracującym z Home Assistant OS.
+Aplikacja reguluje obroty wentylatora Active Cooler, aby utrzymać zadaną temperaturę. Wybierz profil CPU lub GPU i sprawdź w logu, jak pod obciążeniem zmieniają się obroty i pobór mocy.
 
-### Aktualne wydanie — 3.3.11 Field-test
+[Integracja HACS](https://github.com/krlmdfk/sbc5-control-center-integration) udostępnia te pomiary jako encje w panelach i automatyzacjach Home Assistant. Najpierw uruchom aplikację, a potem zainstaluj integrację w tej samej wersji.
 
-- Wspólne logowanie RPM wentylatora, PWM i mocy.
-- Raporty 30-minutowe uwzględniają czas na limicie Adaptive Trim.
-- AI Cooling rozróżnia blokady uczenia wynikające z temperatury chwilowej i średniej.
-- Ustawienia wentylatora pozostają bez zmian. Stosuj zgodne wersje aplikacji i HACS; ostatnie udokumentowane wydanie stabilne to 3.3.8.
+### Diagnostyka chłodzenia
+
+W logu porównasz obroty wentylatora (RPM), sygnał sterujący (PWM) i pobór mocy. Raport co 30 minut pokazuje, jak długo korekta Adaptive Trim osiągała limit. Jeśli AI Cooling pominie próbkę, sprawdź, czy uczenie zablokowała temperatura chwilowa, średnia czy obie.
+
+[Zmiany i aktualizacja do wersji 3.3.11](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.11)
 
 ### Repozytoria projektu
 
@@ -181,8 +179,6 @@ SBC5 Control Center łączy sterowanie wentylatorem i Active Coolerem Raspberry 
 |---|---|
 | **[sbc5-control-center](https://github.com/krlmdfk/sbc5-control-center)** | Kompletny projekt: aplikacja/runtime, źródło natywnej integracji, karty, package, dokumentacja, branding i narzędzia publikacji. |
 | **[sbc5-control-center-integration](https://github.com/krlmdfk/sbc5-control-center-integration)** | Integracja Home Assistant zarządzana przez HACS, dystrybuowana osobno dla prawidłowej własności HACS. |
-
-> **Integracja HACS:** repozytorium HACS zawiera wyłącznie natywną integrację Home Assistant. Wymaga **SBC5 Control Center App/runtime** z tego głównego repozytorium, które dostarcza telemetrię hosta Raspberry Pi i usługi sterujące.
 
 ### Najważniejsze możliwości
 
