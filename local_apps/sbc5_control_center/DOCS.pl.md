@@ -78,6 +78,8 @@ PWM→RPM calibration is used to determine the safe minimum fan operating point.
 
 The base is the `custom1(T)` curve. The controller may apply a limited trim, but it does not replace the curve with an unrestricted controller state. Protection mechanisms include deadband, confirmation cycles, anti-windup, Sign Guard, direction limits, and a slew limiter. The emergency 100% path remains immediate.
 
+In Automatic → Balanced, the standard 1% curve adds up to 2 percentage points of PWM above the target. For a 49°C target the full increase applies from 49.5°C to 51°C and ends at 52°C. The saved curve, accepted AI grids and emergency cooling stay unchanged.
+
 ### 6. AI Cooling
 
 AI runs locally and does not send the model to external services. Learning uses qualified samples assigned to the `idle`, `low`, `medium`, and `high` load buckets. The model can operate in Learning mode or in a limited Assist mode.
@@ -91,6 +93,7 @@ On the card, the **AI Cooling** tile expands the complete diagnostics view: buck
 | `Cooling Sample` | Compare RPM at similar PWM and power. Samples use existing telemetry about every two minutes. Zero RPM means a measured stop. `na` marks unavailable readings. |
 | `Adaptive Curve Observe` | Divide `trim_at_limit` by `window`. For example, 900 s in 1800 s means the positive correction reached its limit for half the window. The fan can still be below 100% PWM. |
 | `+temp` after `+qual` | For medium and high loads, `W` means the mean temperature failed the check, `I` the current reading and `WI` both. The errors `w` and `i` are signed differences from the target in °C. |
+| `+settled[medium]` | After a hot start at medium load, AI Cooling checks the stable part of the window in Automatic mode. Only a qualified sample increases the training count. |
 
 These readings are in the App log. The HACS integration exposes the existing entities. PMIC temperature measures the chip. Record room temperature separately.
 
@@ -239,6 +242,8 @@ Kalibracja PWM→RPM służy do wyznaczenia bezpiecznego minimum pracy wentylato
 
 Bazą jest krzywa `custom1(T)`. Regulator może nakładać ograniczony trim, ale nie zastępuje krzywej nieograniczonym stanem sterownika. Mechanizmy ochronne obejmują deadband, confirm cycles, anti-windup, Sign Guard, limity kierunku i slew limiter. Ścieżka awaryjna 100% pozostaje natychmiastowa.
 
+W trybie Automatycznym z profilem Zbalansowanym standardowa krzywa 1% zwiększa PWM powyżej celu o maksymalnie 2 p.p. Przy celu 49°C pełna korekta działa od 49,5°C do 51°C i zanika przy 52°C. Zapisana krzywa, zatwierdzone siatki AI i chłodzenie awaryjne pozostają bez zmian.
+
 ### 6. AI Cooling
 
 AI działa lokalnie i nie wysyła modelu do usług zewnętrznych. Uczenie wykorzystuje próbki jakościowe przypisane do bucketów obciążenia `idle`, `low`, `medium`, `high`. Model może pracować w trybie Learning lub ograniczonym Assist.
@@ -252,6 +257,7 @@ Na karcie kafelek **AI Cooling** rozwija pełną diagnostykę: dojrzałość buc
 | `Cooling Sample` | Porównaj obroty przy podobnym PWM i mocy. Aplikacja zapisuje dostępne odczyty co około dwie minuty. 0 RPM oznacza zmierzony postój, a `na` brak wiarygodnego odczytu. |
 | `Adaptive Curve Observe` | Podziel `trim_at_limit` przez `window`. Na przykład 900 s z 1800 s oznacza, że korekta osiągała górny limit przez połowę czasu. Wentylator może wtedy pracować poniżej 100% PWM. |
 | `+temp` po `+qual` | Przy średnim i wysokim obciążeniu `W` oznacza blokadę przez średnią temperaturę, `I` przez odczyt chwilowy, a `WI` przez oba warunki. Pola `w` i `i` podają odchylenia od celu w °C ze znakiem. |
+| `+settled[medium]` | Po początkowym wzroście temperatury przy średnim obciążeniu AI Cooling sprawdza stabilną część pomiarów w trybie automatycznym. Licznik nauki rośnie dopiero po zakwalifikowaniu próbki. |
 
 Te dane znajdziesz w logu aplikacji. Integracja HACS udostępnia dotychczasowe encje. Temperatura PMIC dotyczy układu zasilania. Temperaturę pomieszczenia zanotuj oddzielnie.
 

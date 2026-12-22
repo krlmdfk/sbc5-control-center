@@ -592,6 +592,8 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
             source += f"+dyn2[q={int(observer_result['validated_pairs'])}]"
         if "+qual[" not in source:
             source += _qualification_tag(status)
+        if status.get("qualification_window_source") == "settled_medium":
+            source += "+settled[medium]"
         if "+qual[" in source and "+temp[" not in source:
             source += _temperature_tag(status)
         fields[20] = source

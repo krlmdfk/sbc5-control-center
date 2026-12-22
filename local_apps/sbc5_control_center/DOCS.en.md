@@ -18,6 +18,8 @@ The project consists of the Home Assistant App runtime, the native `sbc5_control
 ## Cooling
 Adaptive PWM uses the generated/custom `custom1(T)` curve as its absolute base and adds bounded ±12 pp trim. It includes deadband, confirmation cycles, anti-windup, sign guard, deadband decay, slew limiting and emergency full-fan behavior. Local AI Cooling is secondary to these safeguards.
 
+In Automatic → Balanced, the standard 1% curve adds up to 2 percentage points of PWM above the target. For a 49°C target the full increase applies from 49.5°C to 51°C and ends at 52°C. The saved curve, accepted AI grids and emergency cooling stay unchanged.
+
 ### Reading the cooling log
 
 | App log | What to check |
@@ -25,6 +27,7 @@ Adaptive PWM uses the generated/custom `custom1(T)` curve as its absolute base a
 | `Cooling Sample` | Compare RPM at similar PWM and power. Samples use existing telemetry about every two minutes. Zero RPM means a measured stop. `na` marks unavailable readings. |
 | `Adaptive Curve Observe` | Divide `trim_at_limit` by `window`. For example, 900 s in 1800 s means the positive correction reached its limit for half the window. The fan can still be below 100% PWM. |
 | `+temp` after `+qual` | For medium and high loads, `W` means the mean temperature failed the check, `I` the current reading and `WI` both. The errors `w` and `i` are signed differences from the target in °C. |
+| `+settled[medium]` | After a hot start at medium load, AI Cooling checks the stable part of the window in Automatic mode. Only a qualified sample increases the training count. |
 
 These readings are in the App log. The HACS integration exposes the existing entities. PMIC temperature measures the chip. Record room temperature separately.
 
