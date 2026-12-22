@@ -1,14 +1,14 @@
 {
-  "version": "3.3.11",
-  "release_date": "2026-12-20",
+  "version": "3.3.12",
+  "release_date": "2026-12-22",
   "restart_required": "home_assistant",
-  "summary": "Added fan RPM and power logs, time at the trim limit and AI learning diagnostics.",
-  "package_version": "3.3.11",
-  "card_ui_version": "3.3.11",
+  "summary": "Automatic Balanced raises PWM by up to 2 percentage points above target. AI can learn once temperatures settle at medium load.",
+  "package_version": "3.3.12",
+  "card_ui_version": "3.3.12",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Dodano logi obrotów i mocy, czas na limicie korekty i diagnostykę uczenia AI."
+  "summary_pl": "W trybie automatycznym profil Zbalansowany zwiększa PWM o maks. 2 p.p. powyżej celu. AI może uczyć się po ustabilizowaniu temperatury przy średnim obciążeniu."
 }

@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.12 — 2026-12-22
+
+### English
+
+#### Changed
+
+- Automatic Balanced raises PWM by up to 2 percentage points above target. AI can learn once temperatures settle at medium load.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- W trybie automatycznym profil Zbalansowany zwiększa PWM o maks. 2 p.p. powyżej celu. AI może uczyć się po ustabilizowaniu temperatury przy średnim obciążeniu.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.11 — 2026-12-20
 
 ### English
