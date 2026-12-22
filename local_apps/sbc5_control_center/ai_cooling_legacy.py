@@ -254,6 +254,11 @@ def _update_temp_stability(model: dict[str, Any], temp: float, now: float) -> tu
             clean.append([ts, value])
     clean.append([now, temp])
     clean = clean[-16:]
+    model["qualification_temp_history"] = clean
+    return _temp_window_stats(clean)
+
+
+def _temp_window_stats(clean: list[list[float]]) -> tuple[float, float, float, float, int]:
     values = [item[1] for item in clean]
     span = max(0.0, clean[-1][0] - clean[0][0]) if len(clean) >= 2 else 0.0
     mean_temp = sum(values) / max(1, len(values))
@@ -268,8 +273,42 @@ def _update_temp_stability(model: dict[str, Any], temp: float, now: float) -> tu
         if den > 0:
             slope = sum((x - mx) * (y - my) for x, y in zip(xs, values)) / den * 60.0
     slope = _clamp(slope, -15.0, 15.0)
-    model["qualification_temp_history"] = clean
     return slope, temp_range, span, mean_temp, len(clean)
+
+
+def _settled_medium_window(model: dict[str, Any], target: float, now: float,
+                           context: str | None) -> tuple[float, float, float, float, int] | None:
+    """Recognize a steady interval following a hot entry into medium load.
+
+    Drop only a leading hot prefix. Never splice bursts or remove a spike
+    inside the interval. Keep the full history for forecasts and diagnostics.
+    """
+    key = "medium_entry"
+    if not context:
+        model.pop(key, None)
+        return None
+    entry = model.get(key)
+    if (not isinstance(entry, dict) or entry.get("context") != context
+            or not 0 < now - _num(entry.get("last"), -1) <= 15):
+        entry = {"context": context, "start": now}
+        model[key] = entry
+    entry["last"] = now
+    history = model["qualification_temp_history"]
+    start = _num(entry.get("start"), now)
+    if history[0][0] < start or history[0][1] <= target + 2.0:
+        return None
+    first = next((i for i, (_, value) in enumerate(history) if value <= target + 2.0), len(history))
+    tail = history[first:]
+    if len(tail) < 3 or now - tail[0][0] < 20:
+        return None
+    if any(not 0 < b[0] - a[0] <= 15 for a, b in zip(history, history[1:])):
+        return None
+    if any(abs(value - target) > 2.0 for _, value in tail):
+        return None
+    stats = _temp_window_stats(tail)
+    if abs(stats[0]) > QUALIFY_SLOPE_MAX or stats[1] > 1.0:
+        return None
+    return stats
 
 
 def _thermal_predictor(
@@ -1059,6 +1098,7 @@ def step(args: argparse.Namespace) -> int:
     if workload_changed:
         model["qualification_temp_history"] = []
         model["qualification_pwm_history"] = []
+        model.pop("medium_entry", None)
     qualification_limits = _qualification_limits(workload, deadband)
     slope, temp_window_range, temp_window_span, temp_window_mean, temp_window_points = _update_temp_stability(model, temp, now)
 
@@ -1101,6 +1141,27 @@ def step(args: argparse.Namespace) -> int:
     workload_stable = workload_age >= float(qualification_limits["workload_stable_seconds"])
     controller_hold = _controller_hold(controller_action)
 
+    # 3.3.12: a hot entry can remain in the 60 s forecast window long after
+    # the temperature has settled. Only the training gate may use the tail.
+    # Still require the ordinary stable streak and a scheduled observation.
+    medium_context = None
+    if (workload == "medium" and train_allowed and valid_operating
+            and control_mode == "automatic"
+            and not any(flag in controller_action for flag in ("safety", "critical", "emergency"))):
+        medium_context = f"{target}|{mode}"
+    settled = _settled_medium_window(model, target, now, medium_context)
+    use_settled = (settled is not None and workload_stable and window_ready
+                   and pwm_window_span >= 20 and pwm_window_range <= QUALIFY_GOLD_PWM_RANGE_MAX
+                   and not (near_target and slope_stable and temp_range_stable))
+    train_slope, train_range, train_mean = slope, temp_window_range, temp_window_mean
+    if use_settled:
+        train_slope, train_range, _, train_mean, _ = settled
+        window_error = train_mean - target
+        window_temp_ok = abs(window_error) <= qualification_band
+        near_target = window_temp_ok and instant_temp_ok
+        slope_stable = abs(train_slope) <= float(qualification_limits["slope_abs_max_c_per_min"])
+        temp_range_stable = train_range <= float(qualification_limits["temperature_range_max_c"])
+
     reject_reasons: list[str] = []
     if not train_allowed:
         reject_reasons.append("mode")
@@ -1120,7 +1181,7 @@ def step(args: argparse.Namespace) -> int:
         reject_reasons.append("workload_stabilizing")
 
     stable_candidate = not reject_reasons
-    gold_candidate = stable_candidate and abs(window_error) <= 0.75 and abs(slope) <= QUALIFY_GOLD_SLOPE_MAX and temp_window_range <= QUALIFY_GOLD_TEMP_RANGE_MAX_C and pwm_window_range <= QUALIFY_GOLD_PWM_RANGE_MAX
+    gold_candidate = stable_candidate and not use_settled and abs(window_error) <= 0.75 and abs(slope) <= QUALIFY_GOLD_SLOPE_MAX and temp_window_range <= QUALIFY_GOLD_TEMP_RANGE_MAX_C and pwm_window_range <= QUALIFY_GOLD_PWM_RANGE_MAX
     stable_streak = int(_num(b.get("stable_streak"), 0))
     stable_since = _num(b.get("stable_since_epoch"), 0.0)
     if stable_candidate:
@@ -1160,7 +1221,7 @@ def step(args: argparse.Namespace) -> int:
         # Learn the equilibrium PWM from the minute-long operating point. GOLD
         # samples get full weight; usable quasi-steady samples get a conservative
         # weight so the model can mature without learning transient spikes.
-        candidate = current + (0.50 * window_error) + (0.05 * slope)
+        candidate = current + (0.50 * window_error) + (0.05 * train_slope)
         candidate = _clamp(candidate, min_safe, maximum)
         quality_weight = 1.0 if qualification_tier == "gold" else (0.55 if workload in {"idle", "low"} else (0.45 if workload == "medium" else 0.40))
         alpha_base = 0.25 if qn < 6 else (0.14 if qn < 30 else 0.07)
@@ -1182,8 +1243,8 @@ def step(args: argparse.Namespace) -> int:
             "last_qualified_controller_hold": controller_hold,
             "last_qualified_tier": qualification_tier,
             "last_qualified_weight": round(quality_weight, 2),
-            "last_qualified_window_mean_c": round(temp_window_mean, 2),
-            "last_qualified_window_range_c": round(temp_window_range, 2),
+            "last_qualified_window_mean_c": round(train_mean, 2),
+            "last_qualified_window_range_c": round(train_range, 2),
         })
         model["qualified_samples_total"] = int(_num(model.get("qualified_samples_total"), 0)) + 1
 
@@ -1300,6 +1361,9 @@ def step(args: argparse.Namespace) -> int:
         "qualified_sample": qualified,
         "qualification_state": "qualified" if qualified else ("stabilizing" if stable_candidate else "rejected"),
         "qualification_reason": rejection_reason,
+        "qualification_window_source": "settled_medium" if use_settled else "full",
+        "qualification_window_mean_c": round(train_mean, 2),
+        "qualification_slope_c_per_min": round(train_slope, 2),
         # 3.3.7: expose the exact simultaneous gates, without changing training.
         "qualification_active_reasons": list(reject_reasons),
         "qualification_temperature_window_ok": window_temp_ok,

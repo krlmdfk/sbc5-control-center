@@ -20,6 +20,25 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 
 
 def patch(text: str) -> str:
+    # 3.3.12: lift only the three warm interior points in the stock
+    # Balanced controller. Interpolate between shared endpoints, so the
+    # correction tapers to zero at target and target+3 without a downward
+    # step. Never edit the stored curve, kernel trips or an accepted AI grid.
+    anchor = '        den=$((t2 - t1))\n'
+    text = replace_once(
+        text, anchor,
+        '''        if [[ "$max_state" == 100 && "${COOLING_CONTROL_MODE:-}" == automatic &&
+              "${COOLING_AUTO_STYLE:-}" == balanced && "${CUSTOM_CURVE_INDEX:-}" == 1 &&
+              "${CUSTOM_RESPONSE_MODE:-}" == precise && "${CUSTOM_TARGET_PWM_PCT:-}" == 43 &&
+              ! -s "${AI_GRID_PROFILE_FILE:-}" ]] && (( i >= 8 && i <= 11 )); then
+          # Standard anchors at 0, +0.5, +1, +2 and +3 C. Keep both
+          # ends of a shared segment identical whichever side is sampled.
+          (( i > 8 )) && s1=$((s1 + 2))
+          (( i < 11 )) && s2=$((s2 + 2))
+        fi
+''' + anchor,
+        "automatic Balanced warm curve",
+    )
     text = replace_once(
         text,
         '  local low_count=0 up_count=0 up_hold=0 deadband_count=0 controller_state=-1 base_state=-1 action="hold" writable=false last_logged="" adaptive_write_log_tick=0 adaptive_log_important=false safety_delta=10000 fast_delta=6000\n',

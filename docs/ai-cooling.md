@@ -11,11 +11,19 @@ SBC5 Control Center combines a classical temperature-aware fan controller with a
 
 The configured `custom1(T)` fan curve remains the control base. Adaptive PWM can apply bounded trim with deadband, anti-windup behavior, confirmation logic and slew limiting.
 
+In Automatic → Balanced, the standard 1% curve adds up to 2 percentage points of PWM above the target. For a 49°C target the full increase applies from 49.5°C to 51°C and ends at 52°C. The saved curve, accepted AI grids and emergency cooling stay unchanged.
+
+W trybie Automatycznym z profilem Zbalansowanym standardowa krzywa 1% zwiększa PWM powyżej celu o maksymalnie 2 p.p. Przy celu 49°C pełna korekta działa od 49,5°C do 51°C i zanika przy 52°C. Zapisana krzywa, zatwierdzone siatki AI i chłodzenie awaryjne pozostają bez zmian.
+
 ## AI Cooling
 
 The local AI layer can learn from qualified thermal observations and workload buckets, expose confidence and prediction history, and assist cooling within a limited correction range.
 
-This makes SBC5 relevant to searches for **Raspberry Pi 5 AI cooling**, **adaptive fan control**, **predictive cooling**, **AI temperature prediction**, **workload-aware cooling** and **smart PWM fan control**.
+### Medium load / Średnie obciążenie
+
+**EN** In Automatic mode, `+settled[medium]` means a hot start was followed by at least three readings within ±2°C of the target over at least 20 seconds. The spread must stay within 1°C, the absolute trend within 0.6°C/min and the PWM range within 5 percentage points. Gaps over 15 seconds break continuity. Another 20 seconds of stability and the usual 30-second sampling schedule still apply. The forecast keeps the full history.
+
+**PL** W trybie automatycznym `+settled[medium]` oznacza, że po początkowym wzroście temperatury co najmniej trzy pomiary z minimum 20 sekund mieściły się w zakresie ±2°C od celu. Rozrzut temperatury może wynosić do 1°C, tempo zmian do 0,6°C/min, a rozrzut PWM do 5 p.p. Przerwa powyżej 15 sekund przerywa serię. Do nauki potrzeba jeszcze 20 sekund stabilności i nadejścia kolejnego terminu próbkowania co 30 sekund. Prognoza nadal korzysta z całej historii okna.
 
 [Back to SBC5 Control Center](index.md)
 
