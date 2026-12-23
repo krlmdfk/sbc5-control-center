@@ -6,6 +6,20 @@ Choose the same version for the App and HACS. **Field-test** builds are prerelea
 
 Wybierz tę samą wersję aplikacji i integracji HACS. **Field-test** oznacza wydanie testowe. Przed testami zapisz kopię konfiguracji i danych SBC5 poza urządzeniem.
 
+## 3.3.13
+
+**Stable** · 2026-12-23 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.13) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.13)
+
+### English
+
+- SBC5 checks the active boot slot after HAOS updates and verifies fan profile repairs before requesting a host restart. The profile sensor shows who controls the fan and whether PWM levels are writable. Store updates follow your Auto update setting. Update HACS separately.
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+- Po aktualizacji HAOS aplikacja sprawdza aktywny slot i weryfikuje naprawę profilu przed zgłoszeniem restartu hosta. Czujnik profilu wskazuje, kto steruje wentylatorem i czy można zapisać poziom PWM. Aktualizacje ze sklepu zależą od ustawienia automatycznych aktualizacji. Integrację HACS zaktualizuj osobno.
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.12
 
 **Field-test** · 2026-12-22 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.12) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.12)
