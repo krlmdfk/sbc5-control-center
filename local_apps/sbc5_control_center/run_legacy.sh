@@ -4351,7 +4351,7 @@ fan_profile_active_boot_slot() {
   # the kernel command line; /proc is shared with the host kernel even when
   # SBC5 runs in the app container.
   cmdline="$(cat /proc/cmdline 2>/dev/null || true)"
-  slot="$(printf '%s\n' "$cmdline" | sed -n 's/.*[[:space:]]rauc\.slot=\([AB]\)\([[:space:]].*\)\?$/\1/p')"
+  slot="$(printf ' %s\n' "$cmdline" | sed -n 's/.*[[:space:]]rauc\.slot=\([AB]\)\([[:space:]].*\)\?$/\1/p')"
   if [ "$slot" = "A" ] || [ "$slot" = "B" ]; then
     printf '%s\n' "$slot"
     return 0
@@ -4370,8 +4370,9 @@ fan_profile_active_boot_slot() {
 
 fan_profile_custom1_boot_artifacts_state() {
   local config_ok=false overlay_ok=false d active_slot="" active_overlay=""
-  if ! find_boot_config; then
-    printf 'false\tfalse\n'
+  # Reserve stdout for one pair of flags. An unreadable boot partition is
+  # not evidence that the files are missing.
+  if ! find_boot_config >&2; then
     return 1
   fi
 
@@ -4384,23 +4385,24 @@ fan_profile_custom1_boot_artifacts_state() {
   if [ "$active_slot" = "A" ] || [ "$active_slot" = "B" ]; then
     active_overlay="$BOOT_MP/slot-${active_slot}/overlays/rpi5-custom1.dtbo"
     [ -s "$active_overlay" ] && overlay_ok=true
-    log "Fan Profile Boot Slot: active=${active_slot}; overlay=${active_overlay#$BOOT_MP/}; present=${overlay_ok}."
+    log "Fan Profile Boot Slot: active=${active_slot}; overlay=${active_overlay#$BOOT_MP/}; present=${overlay_ok}." >&2
   else
     # Legacy/non-RAUC fallback only. Do not accept an arbitrary inactive slot
     # as proof that the currently booted firmware can load the overlay.
     d="$BOOT_MP/overlays/rpi5-custom1.dtbo"
     [ -s "$d" ] && overlay_ok=true
-    log "Fan Profile Boot Slot: nie udało się ustalić aktywnego slotu RAUC; fallback=overlays/rpi5-custom1.dtbo; present=${overlay_ok}."
+    log "Fan Profile Boot Slot: nie udało się ustalić aktywnego slotu RAUC; fallback=overlays/rpi5-custom1.dtbo; present=${overlay_ok}." >&2
   fi
 
   printf '%s\t%s\n' "$config_ok" "$overlay_ok"
-  cleanup_mount
-  [ "$config_ok" = "true" ] && [ "$overlay_ok" = "true" ]
+  cleanup_mount >&2
+  return 0
 }
 
 fan_profile_reconcile_startup() {
   local requested runtime="unknown" dev="" max_state=0 artifacts config_ok=false overlay_ok=false
   local prev_status="" prev_boot="" message=""
+  FAN_BOOT_WRITE_DEFERRED=false
   requested="$(ha_requested_profile_code 2>/dev/null || echo factory)"
 
   if [ "$requested" != "custom1" ]; then
@@ -4419,40 +4421,63 @@ fan_profile_reconcile_startup() {
     return 0
   fi
 
-  artifacts="$(fan_profile_custom1_boot_artifacts_state 2>/dev/null || true)"
-  IFS=$'\t' read -r config_ok overlay_ok <<< "${artifacts:-false\tfalse}"
-  [ "$config_ok" = "true" ] || config_ok=false
-  [ "$overlay_ok" = "true" ] || overlay_ok=false
+  # The later startup config synchronizer must not retry the same repair.
+  FAN_BOOT_WRITE_DEFERRED=true
+  artifacts="$(fan_profile_custom1_boot_artifacts_state)" || artifacts=""
+  case "$artifacts" in
+    true$'\t'true|true$'\t'false|false$'\t'true|false$'\t'false)
+      IFS=$'\t' read -r config_ok overlay_ok <<< "$artifacts" ;;
+    *)
+      message="Nie udało się sprawdzić partycji boot. Pomijam zapis profilu custom1."
+      fan_profile_reconcile_write_state boot_check_failed custom1 factory "$max_state" false false "$message"
+      log "Fan Profile Reconciliation: $message"
+      return 1 ;;
+  esac
   prev_status="$(jq -r '.status // empty' "$FAN_PROFILE_RECONCILE_FILE" 2>/dev/null || true)"
   prev_boot="$(jq -r '.boot_id // empty' "$FAN_PROFILE_RECONCILE_FILE" 2>/dev/null || true)"
 
+  # Preserve the successful repair marker on an App-only restart. Never
+  # rewrite boot files or enqueue another host restart during this boot.
+  if [ "$prev_boot" = "$CURRENT_BOOT_ID" ] && [ "$prev_status" = "repaired_waiting_host_reboot" ]; then
+    if [ "$config_ok" != true ] || [ "$overlay_ok" != true ]; then
+      fan_profile_reconcile_write_state repair_failed custom1 factory "$max_state" "$config_ok" "$overlay_ok" "Po naprawie ponownie brakuje plików profilu. Sprawdź partycję boot."
+    fi
+    return 1
+  fi
+
   if [ "$config_ok" = "true" ] && [ "$overlay_ok" = "true" ]; then
-    if [ -n "$prev_boot" ] && [ "$prev_boot" != "$CURRENT_BOOT_ID" ] && [ "$prev_status" = "repaired_waiting_host_reboot" ]; then
+    if [ "$prev_status" = "overlay_not_loaded_after_reboot" ] || {
+         [ -n "$prev_boot" ] && [ "$prev_boot" != "$CURRENT_BOOT_ID" ] &&
+         [[ "$prev_status" = repaired_waiting_host_reboot || "$prev_status" = overlay_written_not_loaded ]];
+       }; then
       message="custom1 jest zapisany w config.txt i DTBO istnieje, ale po nowym boot_id kernel nadal zgłasza max_state=${max_state}. Overlay nie został załadowany; nie nadpisuję config.txt ponownie."
       fan_profile_reconcile_write_state overlay_not_loaded_after_reboot custom1 factory "$max_state" true true "$message"
       log "Fan Profile Reconciliation: ${message}"
+      return 1
     else
       message="custom1 jest zapisany w config.txt i DTBO istnieje, ale bieżący kernel nadal pracuje na max_state=${max_state}. Wymagany pełny restart hosta."
       fan_profile_reconcile_write_state overlay_written_not_loaded custom1 factory "$max_state" true true "$message"
       log "Fan Profile Reconciliation: overlay obecny, runtime jeszcze fabryczny (max_state=${max_state}); oczekuję na pełny restart hosta."
     fi
-    mark_host_restart_required "$message"
+    if [ "$prev_status" != overlay_written_not_loaded ] || [ "$prev_boot" != "$CURRENT_BOOT_ID" ]; then
+      mark_host_restart_required "$message"
+    fi
     return 1
   fi
 
-  if [ "$prev_boot" = "$CURRENT_BOOT_ID" ] && [ "$prev_status" = "repaired_waiting_host_reboot" ]; then
-    message="Naprawa custom1 została już wykonana w tym boot_id; nie zapisuję config.txt ponownie. Wymagany pełny restart hosta."
-    fan_profile_reconcile_write_state repaired_waiting_host_reboot custom1 factory "$max_state" "$config_ok" "$overlay_ok" "$message"
-    mark_host_restart_required "$message"
+  if [ "$prev_boot" = "$CURRENT_BOOT_ID" ] && [ "$prev_status" = "repair_failed" ]; then
+    log "Fan Profile Reconciliation: poprzednia naprawa nie powiodła się. Pomijam kolejną próbę w tym samym cyklu rozruchowym."
     return 1
   fi
 
   log "Fan Profile Reconciliation: desired=custom1, runtime max_state=${max_state}, config_ok=${config_ok}, overlay_ok=${overlay_ok} — wykonuję jednorazową naprawę boot overlay."
   load_options
-  if write_overlay_profile custom1; then
+  if write_overlay_profile custom1 verify_boot &&
+     [ "$(fan_profile_custom1_boot_artifacts_state)" = $'true\ttrue' ]; then
     commit_custom_curve_config_signature || true
     message="Odbudowano rpi5-custom1 i wpis config.txt. Wymagany pełny restart hosta; po restarcie oczekiwane max_state>=100."
     fan_profile_reconcile_write_state repaired_waiting_host_reboot custom1 factory "$max_state" true true "$message"
+    mark_host_restart_required "$message"
     log "Fan Profile Reconciliation: naprawa zakończona; zapis nie będzie powtarzany w bieżącym boot_id."
     return 1
   fi
@@ -4612,9 +4637,15 @@ report_active_profile() {
         activation_reason="overlay_written_not_loaded"
         message="Overlay custom1 jest zapisany, ale nie został jeszcze wczytany przez kernel. Wymagany pełny restart hosta." ;;
       overlay_not_loaded_after_reboot)
+        pending=false; activation_state="overlay_not_loaded_after_reboot"
         activation_reason="overlay_not_loaded_after_reboot"
         message="Overlay custom1 istnieje, lecz nie został załadowany także po restarcie. Sprawdź diagnostykę boot/config.txt; sterowanie pozostaje po stronie kernela." ;;
+      boot_check_failed)
+        pending=false; activation_state="boot_check_failed"
+        activation_reason="boot_access_unavailable"
+        message="Nie można sprawdzić plików profilu. Sprawdź dostęp aplikacji do partycji boot." ;;
       repair_failed)
+        pending=false; activation_state="repair_failed"
         activation_reason="overlay_repair_failed"
         message="Nie udało się odbudować profilu custom1. Sterowanie pozostaje po stronie kernela; sprawdź log i dostęp do partycji boot." ;;
       *)
@@ -4632,7 +4663,15 @@ report_active_profile() {
   fi
 
   if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
-    local req_payload act_payload now
+    local req_payload act_payload now owner=unknown writable=false
+    if [ -n "$dev" ]; then
+      [ -w "$dev/cur_state" ] && writable=true
+      if [ ! -e "$FAN_CONTROL_OWNER_FILE" ]; then
+        owner=kernel
+      elif [ "$CURRENT_BOOT_ID" != unknown ]; then
+        owner="$(jq -er --arg boot "$CURRENT_BOOT_ID" 'select(.boot_id == $boot) | .owner | select(. == "adaptive" or . == "calibration")' "$FAN_CONTROL_OWNER_FILE" 2>/dev/null || echo unknown)"
+      fi
+    fi
     now="$(date '+%Y-%m-%d %H:%M:%S')"
     req_payload="$(jq -cn \
       --arg state "$requested_label" --arg code "$requested_code" --arg runtime "$label" --arg runtime_code "$code" \
@@ -4644,9 +4683,10 @@ report_active_profile() {
     done
 
     act_payload="$(jq -cn \
+      --arg owner "$owner" --argjson writable "$writable" \
       --arg state "$activation_state" --arg reason "$activation_reason" --arg desired "$requested_label" --arg desired_code "$requested_code" \
       --arg runtime "$label" --arg runtime_code "$code" --arg message "$message" --argjson max "$max_state" --arg updated "$now" \
-      '{state:$state,attributes:{friendly_name:"SBC5 aktywacja profilu chłodzenia",icon:(if $state=="ready" then "mdi:check-circle-outline" else "mdi:restart-alert" end),reason:$reason,desired_profile:$desired,desired_profile_code:$desired_code,runtime_profile:$runtime,runtime_profile_code:$runtime_code,runtime_max_state:$max,message:$message,last_update:$updated}}')"
+      '{state:$state,attributes:{friendly_name:"SBC5 aktywacja profilu chłodzenia",icon:(if $state=="ready" then "mdi:check-circle-outline" else "mdi:restart-alert" end),reason:$reason,desired_profile:$desired,desired_profile_code:$desired_code,runtime_profile:$runtime,runtime_profile_code:$runtime_code,runtime_max_state:$max,control_owner:$owner,cur_state_writable:$writable,one_percent_grid:($max>=100),message:$message,last_update:$updated}}')"
     for profile_entity in sensor.sbc5_fan_profile_activation sensor.rpi5_fan_profile_activation; do
       curl -fsS -X POST -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" -H "Content-Type: application/json" -d "$act_payload" \
         "http://supervisor/core/api/states/${profile_entity}" >/dev/null 2>&1 || true
@@ -4806,7 +4846,7 @@ cleanup_mount() {
 
 make_backup() {
   if [ ! -f "${BOOT_CFG}.rpi5fan.bak" ]; then
-    cp "$BOOT_CFG" "${BOOT_CFG}.rpi5fan.bak"
+    cp "$BOOT_CFG" "${BOOT_CFG}.rpi5fan.bak" || return 1
     log "Utworzono kopię config.txt: ${BOOT_CFG}.rpi5fan.bak"
   fi
 }
@@ -6347,16 +6387,16 @@ write_overlay_profile() {
   fi
 
   log "Znaleziono config.txt na $BOOT_PART"
-  make_backup
+  make_backup || { cleanup_mount; return 1; }
 
   if ! copy_active_overlay_to_possible_locations; then
     cleanup_mount
     return 1
   fi
 
-  clean_fan_config
+  clean_fan_config || { cleanup_mount; return 1; }
 
-  cat >> "${BOOT_CFG}.tmp" <<PROFILE
+  if ! cat >> "${BOOT_CFG}.tmp" <<PROFILE
 
 $MARK_BEGIN
 # Profil: $profile
@@ -6364,16 +6404,27 @@ dtparam=cooling_fan=on
 dtoverlay=${ACTIVE_OVERLAY_NAME}
 $MARK_END
 PROFILE
+  then
+    rm -f "${BOOT_CFG}.tmp"
+    cleanup_mount
+    return 1
+  fi
 
-  cp "${BOOT_CFG}.tmp" "$BOOT_CFG"
+  if ! cp "${BOOT_CFG}.tmp" "$BOOT_CFG"; then
+    rm -f "${BOOT_CFG}.tmp"
+    cleanup_mount
+    return 1
+  fi
   rm -f "${BOOT_CFG}.tmp"
   sync
 
   case "$profile" in custom15) printf 'custom1\n' > "$LAST_FAN_PROFILE_FILE" ;; *) printf '%s\n' "$profile" > "$LAST_FAN_PROFILE_FILE" ;; esac
-  log "Profil '$profile' zapisany."
-  log "Wymagany pełny restart hosta."
-  log "Przed restartem możesz uruchomić DIAGNOSE."
-  mark_host_restart_required "Zapisano profil ${profile} i zmieniono Device Tree/config.txt. Kernel musi ponownie wczytać konfigurację chłodzenia."
+  if [ "${2:-}" != verify_boot ]; then
+    log "Profil '$profile' zapisany."
+    log "Wymagany pełny restart hosta."
+    log "Przed restartem możesz uruchomić DIAGNOSE."
+    mark_host_restart_required "Zapisano profil ${profile} i zmieniono Device Tree/config.txt. Kernel musi ponownie wczytać konfigurację chłodzenia."
+  fi
 
   cleanup_mount
 }
@@ -9751,7 +9802,9 @@ if [ "$CONFIG_TXT_OPTIONS_ENABLED" = "true" ]; then
   sync_config_txt_from_options true || true
 fi
 
-if [ "$CUSTOM_CURVE_CONFIG_CHANGED" = "true" ]; then
+if [ "${FAN_BOOT_WRITE_DEFERRED:-false}" = true ]; then
+  log "Fan Profile: kontrola profilu przy starcie zakończona. Pomijam dodatkowy zapis krzywej."
+elif [ "$CUSTOM_CURVE_CONFIG_CHANGED" = "true" ]; then
   log "Wykryto zmianę konfiguracji własnej krzywej -> przygotowuję custom1 i oznaczam wymagany restart hosta."
   if write_overlay_profile custom1; then
     commit_custom_curve_config_signature

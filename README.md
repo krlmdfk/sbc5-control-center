@@ -59,6 +59,10 @@ The log shows fan speed (RPM), the control signal (PWM) and power together. The 
 
 [Changes and upgrade steps for 3.3.12](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.12)
 
+### Automatic updates
+
+For a Store installation, open **Settings → Apps → SBC5 Control Center → Info** and enable **Auto update**. Supervisor checks the repository independently of HAOS upgrades. Update the matching HACS integration separately. [Local ZIP installations and recovery](docs/APP_UPDATE.md).
+
 ### Project repositories
 
 | Repository | Purpose |
@@ -172,6 +176,10 @@ Aplikacja reguluje obroty wentylatora Active Cooler, aby utrzymać zadaną tempe
 W logu porównasz obroty wentylatora (RPM), sygnał sterujący (PWM) i pobór mocy. Raport co 30 minut pokazuje, jak długo korekta Adaptive Trim osiągała limit. Jeśli AI Cooling pominie próbkę, sprawdź, czy uczenie zablokowała temperatura chwilowa, średnia czy obie.
 
 [Zmiany i aktualizacja do wersji 3.3.12](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.12)
+
+### Aktualizacje automatyczne
+
+Po instalacji ze sklepu otwórz **Ustawienia → Aplikacje → SBC5 Control Center → Informacje** i włącz **Automatyczne aktualizacje**. Supervisor sprawdza repozytorium niezależnie od aktualizacji HAOS. Integrację HACS zaktualizuj osobno do tej samej wersji. [Instalacje lokalne i naprawa profilu](docs/APP_UPDATE.md).
 
 ### Repozytoria projektu
 
