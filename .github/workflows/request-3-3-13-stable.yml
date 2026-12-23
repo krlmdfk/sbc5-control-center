@@ -1,0 +1,111 @@
+name: Request SBC5 3.3.13 stable
+on:
+  push:
+    branches: ['ops/stable-3.3.13-103765bd']
+    paths: ['.github/workflows/request-3-3-13-stable.yml']
+
+# One request from the release owner. No checkout or deployment from this branch.
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    if: github.repository == 'krlmdfk/sbc5-control-center' && github.actor == 'krlmdfk' && github.run_attempt == 1 && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_MAIN: '103765bde54768d07b587ec54efc4f5eca5d7727'
+      CI_RUN: '51300892972'
+    steps:
+      - name: Verify the dry run and request 3.3.13 stable publication
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          workflow="$repo/actions/workflows/release.yml"
+          check_main() {
+            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$EXPECTED_MAIN"
+            test "$(gh api "repos/krlmdfk/sbc5-control-center-integration/git/ref/heads/main" --jq .object.sha)" = "c39d461db2fdb80448e1bb97de87d068ec646039"
+            test "$(gh api "$repo/actions/runs/$CI_RUN" --jq '[.head_sha, .event, .conclusion] | join(" ")')" = "$EXPECTED_MAIN push success"
+          }
+          request() {
+            check_main
+            gh api --method POST "$workflow/dispatches" -f ref=main \
+              -f 'inputs[version]=3.3.13' -f 'inputs[release_date]=2026-12-23' \
+              -f 'inputs[restart_required]=home_assistant' \
+              -f 'inputs[summary_en]=SBC5 checks the active boot slot after HAOS updates and verifies fan profile repairs before requesting a host restart. The profile sensor shows who controls the fan and whether PWM levels are writable. Store updates follow your Auto update setting. Update HACS separately.' \
+              -f 'inputs[summary_pl]=Po aktualizacji HAOS aplikacja sprawdza aktywny slot i weryfikuje naprawę profilu przed zgłoszeniem restartu hosta. Czujnik profilu wskazuje, kto steruje wentylatorem i czy można zapisać poziom PWM. Aktualizacje ze sklepu zależą od ustawienia automatycznych aktualizacji. Integrację HACS zaktualizuj osobno.' \
+              -f "inputs[dry_run]=$1" -f "inputs[hardware_verified]=$2" \
+              -f 'inputs[release_channel]=stable' -f 'inputs[field_test_acknowledged]=false'
+          }
+          runs="$workflow/runs?event=workflow_dispatch&branch=main&head_sha=$EXPECTED_MAIN&per_page=5"
+          test "$(gh api "$runs" --jq .total_count)" = 0
+          for i in {1..60}; do
+            ci="$(gh api "$repo/actions/runs/$CI_RUN" --jq '.conclusion // "pending"')"
+            if [ "$ci" != pending ]; then break; fi
+            sleep 4
+          done
+          test "$ci" = success
+          request true false
+          for i in {1..50}; do
+            run_id="$(gh api "$runs" --jq 'if .total_count == 1 then .workflow_runs[0].id else empty end')"
+            if [[ "$run_id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 3
+          done
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "$repo/actions/runs/$run_id" --jq .head_sha)" = "$EXPECTED_MAIN"
+          echo "Dry run $run_id"
+          for i in {1..45}; do
+            result="$(gh api "$repo/actions/runs/$run_id" --jq '.conclusion // "pending"')"
+            if [ "$result" != pending ]; then break; fi
+            sleep 4
+          done
+          test "$result" = success
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n sbc5-3.3.13-preflight -D "$RUNNER_TEMP/checked"
+          cd "$RUNNER_TEMP/checked"
+          if [ -d dist ]; then cd dist; fi
+          sha256sum --check --strict SBC5_UPDATE_3.3.13.zip.sha256
+          unzip -tq SBC5_UPDATE_3.3.13.zip
+          test "$(unzip -p SBC5_UPDATE_3.3.13.zip local_apps/sbc5_control_center/release.json | jq -r .version)" = 3.3.13
+          echo "dc8cff084fbd2d7582f697aeaf2343eca25effc682481206a5ffec80546938f9  RELEASE_NOTES.md" | sha256sum --check --strict
+          test "$(unzip -p SBC5_UPDATE_3.3.13.zip update-manifest.json | sha256sum | cut -d' ' -f1)" = "88162749884316b2fa32e87c368a8718112ccaadf4065e00fc0dd498b51f98db"
+          test "$(gh api "$runs" --jq .total_count)" = 1
+          request false true
+          echo "Requested 3.3.13 through the guarded stable workflow."
+      - name: Verify published stable versions, matching notes and downloadable archives
+        run: |
+          set -euo pipefail
+          app="$GITHUB_REPOSITORY"
+          integration="$app-integration"
+          for i in {1..75}; do
+            if gh release view 3.3.13 --repo "$integration" >/dev/null 2>&1; then break; fi
+            sleep 4
+          done
+          mkdir -p "$RUNNER_TEMP/verify"
+          cd "$RUNNER_TEMP/verify"
+          for repo in "$app" "$integration"; do
+            gh api "repos/$repo/releases/latest" > release.json
+            jq -e '.tag_name == "3.3.13" and .draft == false and .prerelease == false' release.json
+            jq -r '.body' release.json | sed 's/\r$//' > notes
+            python -c "from pathlib import Path as P; import os; f=next((P(os.environ['RUNNER_TEMP'])/'checked').rglob('RELEASE_NOTES.md')); assert f.read_text().strip()==P('notes').read_text().strip()"
+            gh release download 3.3.13 --repo "$repo"
+          done
+          sha256sum --check --strict SBC5_UPDATE_3.3.13.zip.sha256
+          unzip -tq SBC5_UPDATE_3.3.13.zip
+          unzip -tq SBC5_Control_Center_Integration.zip
+          test "$(unzip -p SBC5_UPDATE_3.3.13.zip update-manifest.json | sha256sum | cut -d' ' -f1)" = "88162749884316b2fa32e87c368a8718112ccaadf4065e00fc0dd498b51f98db"
+          python - <<'PY'
+          from zipfile import ZipFile
+          import json, hashlib
+          with ZipFile('SBC5_UPDATE_3.3.13.zip') as a, ZipFile('SBC5_Control_Center_Integration.zip') as h:
+              assert json.loads(h.read('manifest.json'))['version'] == '3.3.13'
+              files = json.loads(a.read('update-manifest.json'))['files']
+              for name,digest in files.items():
+                  assert hashlib.sha256(a.read(name)).hexdigest()==digest, name
+              prefix='local_apps/sbc5_control_center/bridge/'
+              assert {p[len(prefix):] for p in files if p.startswith(prefix)} == set(h.namelist()) - {'.hacs_managed'}
+              for p in h.namelist():
+                  if p != '.hacs_managed':
+                      assert a.read(prefix+p) == h.read(p), p
+              print(len(files),'validated files, integration matches the embedded bridge')
+          PY
