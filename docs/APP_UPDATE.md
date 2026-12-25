@@ -2,10 +2,13 @@
 
 ## Aktualizacja ze sklepu
 
-W aplikacji zainstalowanej z repozytorium SBC5 otwórz kartę **Informacje** i włącz **Automatyczne aktualizacje**. Supervisor sam sprawdza dostępność wersji po odświeżeniu repozytorium. Instalacja HAOS nie uruchamia aktualizacji aplikacji. Jeśli automatyka jest wyłączona, zainstaluj dostępne wydanie z panelu aktualizacji. Dla instalacji lokalnej skorzystaj z [pakietu ZIP](LOCAL_ZIP_UPDATE.md). Integrację HACS zaktualizuj osobno i uruchom ponownie Home Assistant.
+Otwórz **Ustawienia → Aplikacje → SBC5 Control Center → Informacje**. Jeśli nie widzisz aktualizacji, odśwież repozytoria w sklepie aplikacji. Supervisor sprawdza dostępność wersji niezależnie od aktualizacji HAOS. Dla instalacji lokalnej skorzystaj z [pakietu ZIP](LOCAL_ZIP_UPDATE.md).
 
 ## Wydania testowe
-Wydania field-test od wersji 3.3.14 trafiają na osobne gałęzie `field-test/<wersja>` oraz do sekcji Releases w obu repozytoriach. W sklepie na gałęzi `main` pozostaje wersja stabilna. Pakiet ZIP z wydania testowego służy do aktualizacji instalacji lokalnej. Przy instalacji sklepowej Supervisor wymaga, aby tę samą wersję oferowało źródło aplikacji w sklepie. Użyj integracji HACS o numerze odpowiadającym aplikacji. Zachowaj sprawdzoną kopię konfiguracji i danych SBC5 poza Raspberry Pi. Po aktualizacji obu składników uruchom ponownie Home Assistant.
+
+Wersja **3.3.14** jest dostępna w tym samym repozytorium sklepu jako aktualizacja testowa. Na GitHubie ostatnim stabilnym wydaniem pozostaje **3.3.13**. Jeśli chcesz zostać przy wersji stabilnej, wyłącz **Automatyczne aktualizacje** aplikacji i pomiń 3.3.14.
+
+Przed testem zapisz kopię konfiguracji i danych SBC5 poza Raspberry Pi. Zaktualizuj aplikację i integrację HACS do 3.3.14, a następnie uruchom ponownie Home Assistant. Zachowaj dotychczasowe repozytorium i instalację aplikacji.
 
 ## Profil custom1 po zmianie systemu
 

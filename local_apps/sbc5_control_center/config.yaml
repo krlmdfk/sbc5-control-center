@@ -9,7 +9,8 @@ machine:
 homeassistant: 2026.10.1
 breaking_versions:
 - 2.0.0
-stage: beta
+- 3.3.14
+stage: experimental
 startup: application
 boot: auto
 init: false

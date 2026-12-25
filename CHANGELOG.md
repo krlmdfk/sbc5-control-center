@@ -1,6 +1,6 @@
 # Changelog — SBC5 Control Center
 
-## 3.3.14 — 2026-12-25
+## 3.3.14 — 2026-12-25 · Field-test
 
 ### English
 
@@ -10,7 +10,7 @@
 
 #### Upgrade notes
 
-- Restart Home Assistant after installation/update.
+- Back up SBC5 off the device. Install HACS integration 3.3.14 and restart Home Assistant.
 
 ### Polski
 
@@ -20,7 +20,7 @@
 
 #### Informacje o aktualizacji
 
-- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+- Zapisz kopię SBC5 poza urządzeniem. Zainstaluj integrację HACS 3.3.14 i uruchom ponownie Home Assistant.
 
 ## 3.3.13 — 2026-12-23
 

@@ -61,7 +61,7 @@ The log shows fan speed (RPM), the control signal (PWM) and power together. The 
 
 ### Automatic updates
 
-For a Store installation, open **Settings → Apps → SBC5 Control Center → Info** and enable **Auto update**. Supervisor checks the repository independently of HAOS upgrades. Update the matching HACS integration separately. [Local ZIP installations and recovery](docs/APP_UPDATE.md).
+Check **Settings → Apps → SBC5 Control Center → Info**. The store can offer field tests. Turn off **Auto update** to review each release before installing it. Supervisor checks the repository independently of HAOS upgrades. Update the matching HACS integration separately. [Local ZIP installations and recovery](docs/APP_UPDATE.md).
 
 ### Project repositories
 
@@ -179,7 +179,7 @@ W logu porównasz obroty wentylatora (RPM), sygnał sterujący (PWM) i pobór mo
 
 ### Aktualizacje automatyczne
 
-Po instalacji ze sklepu otwórz **Ustawienia → Aplikacje → SBC5 Control Center → Informacje** i włącz **Automatyczne aktualizacje**. Supervisor sprawdza repozytorium niezależnie od aktualizacji HAOS. Integrację HACS zaktualizuj osobno do tej samej wersji. [Instalacje lokalne i naprawa profilu](docs/APP_UPDATE.md).
+Otwórz **Ustawienia → Aplikacje → SBC5 Control Center → Informacje**. Sklep może oferować wydania testowe. Wyłącz **Automatyczne aktualizacje**, jeśli chcesz zatwierdzać każde wydanie ręcznie. Supervisor sprawdza repozytorium niezależnie od aktualizacji HAOS. Integrację HACS zaktualizuj osobno do tej samej wersji. [Instalacje lokalne i naprawa profilu](docs/APP_UPDATE.md).
 
 ### Repozytoria projektu
 

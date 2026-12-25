@@ -17,7 +17,9 @@ history = notes.entries((root / notes.NAME).read_text(encoding="utf-8"))
 current = json.loads((root / "local_apps/sbc5_control_center/release.json").read_bytes())["version"]
 assert next(iter(history)) == current
 config = Path("local_apps/sbc5_control_center/config.yaml")
-description = yaml.safe_load((root / config).read_text(encoding="utf-8"))["description"]
+current_config = yaml.safe_load((root / config).read_text(encoding="utf-8"))
+description = current_config["description"]
+assert current_config["stage"] in {"stable", "experimental"}
 assert description and current not in description
 assert "3.1.35" in history and "2.8.33" in history and "2.8.34" in history
 assert len(history) >= 75
@@ -44,7 +46,7 @@ with tempfile.TemporaryDirectory() as work:
             "--changed-en", "Fan RPM.", "--changed-pl", "Obroty wentylatora.")
         updated_config = yaml.safe_load((app / config).read_text(encoding="utf-8"))
         assert updated_config["version"] == version
-        assert updated_config["stage"] == ("beta" if channel == "field_test" else "stable")
+        assert updated_config["stage"] == ("experimental" if channel == "field_test" else "stable")
         assert updated_config["description"] == description
         run("release_notes", version, "--output", str(Path(work) / notes.NAME))
         body = (Path(work) / notes.NAME).read_text(encoding="utf-8")
