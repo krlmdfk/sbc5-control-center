@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.14 — 2026-12-25
+
+### English
+
+#### Changed
+
+- Balanced cooling now uses the AI grid, smooths brief fan speed changes and learns from short bursts of CPU activity.
+
+#### Upgrade notes
+
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Profil Zbalansowany koryguje PWM także z siatką AI i ogranicza krótkie wahania obrotów. AI uczy się z krótkich zmian obciążenia CPU.
+
+#### Informacje o aktualizacji
+
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.13 — 2026-12-23
 
 ### English

@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <strong><!-- channel -->Stable<!-- /channel --> · v3.3.13 · Card UI 3.3.13 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0</strong>
+  <strong><!-- channel -->Field-test<!-- /channel --> · v3.3.14 · Card UI 3.3.14 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0</strong>
 </p>
 
 <p align="center">
@@ -57,7 +57,7 @@ The [HACS integration](https://github.com/krlmdfk/sbc5-control-center-integratio
 
 The log shows fan speed (RPM), the control signal (PWM) and power together. The 30-minute report shows how long Adaptive Trim reached its limit. If AI Cooling skips a sample, check whether the current temperature, the average or both prevented learning.
 
-[Changes and upgrade steps for 3.3.13](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.13)
+[Changes and upgrade steps for 3.3.14](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.14)
 
 ### Automatic updates
 
@@ -175,7 +175,7 @@ Aplikacja reguluje obroty wentylatora Active Cooler, aby utrzymać zadaną tempe
 
 W logu porównasz obroty wentylatora (RPM), sygnał sterujący (PWM) i pobór mocy. Raport co 30 minut pokazuje, jak długo korekta Adaptive Trim osiągała limit. Jeśli AI Cooling pominie próbkę, sprawdź, czy uczenie zablokowała temperatura chwilowa, średnia czy obie.
 
-[Zmiany i aktualizacja do wersji 3.3.13](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.13)
+[Zmiany i aktualizacja do wersji 3.3.14](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.14)
 
 ### Aktualizacje automatyczne
 

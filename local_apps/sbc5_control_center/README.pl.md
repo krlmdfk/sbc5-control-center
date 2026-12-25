@@ -2,7 +2,7 @@
 
 > Steruj chłodzeniem Raspberry Pi 5 i sprawdzaj temperaturę CPU, obroty wentylatora oraz pobór mocy w Home Assistant OS.
 
-**<!-- channel -->Stable<!-- /channel --> · v3.3.13 · Card UI 3.3.13 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0**
+**<!-- channel -->Field-test<!-- /channel --> · v3.3.14 · Card UI 3.3.14 · aarch64 · HA OS ≥ 18.3 · Core ≥ 2026.10.1 · Apache-2.0**
 
 [Informacje o wydaniach](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
 

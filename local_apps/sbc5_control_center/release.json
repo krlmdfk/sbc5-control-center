@@ -1,14 +1,14 @@
 {
-  "version": "3.3.13",
-  "release_date": "2026-12-23",
+  "version": "3.3.14",
+  "release_date": "2026-12-25",
   "restart_required": "home_assistant",
-  "summary": "SBC5 checks the active boot slot after HAOS updates and verifies fan profile repairs before requesting a host restart. The profile sensor shows who controls the fan and whether PWM levels are writable. Store updates follow your Auto update setting. Update HACS separately.",
-  "package_version": "3.3.13",
-  "card_ui_version": "3.3.13",
+  "summary": "Balanced cooling now uses the AI grid, smooths brief fan speed changes and learns from short bursts of CPU activity.",
+  "package_version": "3.3.14",
+  "card_ui_version": "3.3.14",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Po aktualizacji HAOS aplikacja sprawdza aktywny slot i weryfikuje naprawę profilu przed zgłoszeniem restartu hosta. Czujnik profilu wskazuje, kto steruje wentylatorem i czy można zapisać poziom PWM. Aktualizacje ze sklepu zależą od ustawienia automatycznych aktualizacji. Integrację HACS zaktualizuj osobno."
+  "summary_pl": "Profil Zbalansowany koryguje PWM także z siatką AI i ogranicza krótkie wahania obrotów. AI uczy się z krótkich zmian obciążenia CPU."
 }

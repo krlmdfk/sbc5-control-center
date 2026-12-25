@@ -1,5 +1,5 @@
 name: SBC5 Control Center
-version: 3.3.13
+version: 3.3.14
 slug: sbc5_control_center
 description: "Raspberry Pi 5 · Fan control, CPU temperature and power / Sterowanie wentylatorem, temperatura CPU i pobór mocy"
 arch:
@@ -9,7 +9,7 @@ machine:
 homeassistant: 2026.10.1
 breaking_versions:
 - 2.0.0
-stage: stable
+stage: beta
 startup: application
 boot: auto
 init: false

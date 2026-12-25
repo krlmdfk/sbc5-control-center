@@ -6,6 +6,20 @@ Choose the same version for the App and HACS. **Field-test** builds are prerelea
 
 Wybierz tę samą wersję aplikacji i integracji HACS. **Field-test** oznacza wydanie testowe. Przed testami zapisz kopię konfiguracji i danych SBC5 poza urządzeniem.
 
+## 3.3.14
+
+**Field-test** · 2026-12-25 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.14) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.14)
+
+### English
+
+- Balanced cooling now uses the AI grid, smooths brief fan speed changes and learns from short bursts of CPU activity.
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+- Profil Zbalansowany koryguje PWM także z siatką AI i ogranicza krótkie wahania obrotów. AI uczy się z krótkich zmian obciążenia CPU.
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.13
 
 **Stable** · 2026-12-23 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.13) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.13)
