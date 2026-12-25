@@ -1,0 +1,70 @@
+name: Request SBC5 3.3.14 field test
+on:
+  push:
+    branches: ['ops/field-test-3.3.14-b0933860']
+    paths: ['.github/workflows/request-3-3-14-field-test.yml']
+
+# One request from the release owner. No checkout or deployment from this branch.
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    if: github.repository == 'krlmdfk/sbc5-control-center' && github.actor == 'krlmdfk' && github.run_attempt == 1 && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_HEAD: 'b09338609bd531ec761d27d53adf630a86d86951'
+      CI_RUN: '51798300931'
+    steps:
+      - name: Verify the dry run and request 3.3.14 field testing
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          workflow="$repo/actions/workflows/release.yml"
+          check_sources() {
+            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "ebb8623537f9c48fa4a957319c576a4ecce74029"
+            test "$(gh api "$repo/git/ref/heads/field-test/3.3.14" --jq .object.sha)" = "$EXPECTED_HEAD"
+            test "$(gh api "repos/krlmdfk/sbc5-control-center-integration/git/ref/heads/main" --jq .object.sha)" = "dfd78d61c016469aac94aaf37a01900684fb276f"
+            test "$(gh api "$repo/actions/runs/$CI_RUN" --jq '[.head_sha, .event, .conclusion] | join(" ")')" = "$EXPECTED_HEAD push success"
+          }
+          request() {
+            check_sources
+            gh api --method POST "$workflow/dispatches" -f 'ref=field-test/3.3.14' \
+              -f 'inputs[version]=3.3.14' -f 'inputs[release_date]=2026-12-25' \
+              -f 'inputs[restart_required]=home_assistant' \
+              -f 'inputs[summary_en]=Balanced cooling now uses the AI grid, smooths brief fan speed changes and learns from short bursts of CPU activity.' \
+              -f 'inputs[summary_pl]=Profil Zbalansowany koryguje PWM także z siatką AI i ogranicza krótkie wahania obrotów. AI uczy się z krótkich zmian obciążenia CPU.' \
+              -f "inputs[dry_run]=$1" -f 'inputs[hardware_verified]=false' \
+              -f 'inputs[release_channel]=field_test' -f "inputs[field_test_acknowledged]=$2"
+          }
+          runs="$workflow/runs?event=workflow_dispatch&branch=field-test%2F3.3.14&head_sha=$EXPECTED_HEAD&per_page=5"
+          test "$(gh api "$runs" --jq .total_count)" = 0
+          request true false
+          for i in {1..50}; do
+            run_id="$(gh api "$runs" --jq 'if .total_count == 1 then .workflow_runs[0].id else empty end')"
+            if [[ "$run_id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 3
+          done
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "$repo/actions/runs/$run_id" --jq .head_sha)" = "$EXPECTED_HEAD"
+          echo "Dry run $run_id"
+          for i in {1..45}; do
+            result="$(gh api "$repo/actions/runs/$run_id" --jq '.conclusion // "pending"')"
+            if [ "$result" != pending ]; then break; fi
+            sleep 4
+          done
+          test "$result" = success
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n sbc5-3.3.14-preflight -D "$RUNNER_TEMP/checked"
+          cd "$RUNNER_TEMP/checked"
+          if [ -d dist ]; then cd dist; fi
+          sha256sum --check --strict SBC5_UPDATE_3.3.14.zip.sha256
+          unzip -tq SBC5_UPDATE_3.3.14.zip
+          test "$(unzip -p SBC5_UPDATE_3.3.14.zip local_apps/sbc5_control_center/release.json | jq -r .version)" = 3.3.14
+          echo "2a0f368832d891182336cdf17c800bdb3f157bfddcfc8013f878514c80ca0946  RELEASE_NOTES.md" | sha256sum --check --strict
+          test "$(unzip -p SBC5_UPDATE_3.3.14.zip update-manifest.json | sha256sum | cut -d' ' -f1)" = "3f961be620d4363fdf039a04f4d73071f8b73dcf24ae7742d99eb63ebe5e7408"
+          test "$(gh api "$runs" --jq .total_count)" = 1
+          unzip -p SBC5_UPDATE_3.3.14.zip local_apps/sbc5_control_center/config.yaml | grep -Fx "stage: beta"
+          request false true
+          echo "Requested 3.3.14 through the guarded field-test workflow."
