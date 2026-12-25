@@ -64,14 +64,16 @@ guard = raw[guard_start:guard_end]
 def replay(current, request, curve, error, ceiling, *, action="normal",
            mode="automatic", reentry="false", last_direction="up", hold=2,
            critical_hold="false", return_hold=False, recovering="false", return_recovery=False,
-           trend=500, quality="good"):
+           trend=500, quality="good", style="balanced", raw=None):
     values = {
         "controller_state": current, "desired": request, "curve_state": curve,
+        "current": current, "COOLING_AUTO_STYLE": style, "target_milli": 49000,
+        "reversal_guard_cycles": 2,
         "error": error, "recorded_ceiling": ceiling, "action": action,
         "COOLING_CONTROL_MODE": mode, "reentry_cycle": reentry,
         "max_state": 100, "min_run_floor": 20, "adaptive_trim_limit": 12,
         "AI_COOLING_ASSIST_LIMIT_PCT": 5, "acoustic_ceiling": 100,
-        "temp_milli": 49000 + error, "temp_control_milli": 49000 + error,
+        "temp_milli": 49000 + error if raw is None else raw, "temp_control_milli": 49000 + error,
         "thermal_trend_fused_milli": trend, "thermal_signal_quality": quality,
         "slew_up_step": 3, "slew_down_step": 4, "slew_fast_down_step": 5,
         "thermal_fast_delta": 5000, "thermal_critical_delta": 7000,
@@ -91,6 +93,19 @@ def replay(current, request, curve, error, ceiling, *, action="normal",
     if return_recovery:
         return (*output, latch, recovery)
     return (*output, latch) if return_hold else output
+
+# 3.3.14: suppress a one-tick, one-point drop after an increase.
+assert replay(61, 60, 51, 1000, 75, trend=200)[0:2] == (61, "normal_hold_one_drop")
+for bypass in (dict(hold=1), dict(last_direction="down"), dict(reentry="true"),
+               dict(mode="hybrid"), dict(mode="manual"), dict(style="quiet"),
+               dict(style="performance"), dict(quality="transient"), dict(raw=53000),
+               dict(recovering="true")):
+    assert replay(61, 60, 51, 1000, 75, trend=200, **bypass)[0] == 60, bypass
+assert replay(61, 60, 51, 1000, 75, trend=-401)[0] == 60
+assert replay(61, 60, 51, 1000, 60, trend=0)[0] == 60
+assert replay(61, 62, 51, 1000, 75, trend=0)[0] == 62
+assert replay(61, 57, 51, 1000, 75, trend=0)[0] == 60
+assert replay(61, 60, 51, 2000, 75, trend=0)[0] == 60
 
 # logs-13: 05:37:50; logs-16: 05:14:51, 05:15:17, 05:15:27.
 for case, expected in [

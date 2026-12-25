@@ -970,6 +970,9 @@ apply_ai_grid_profile_arrays() {
 
 generate_custom_arrays() {
   local i t h raw pretty
+  # Cache the target together with the successfully rendered grid. A file on
+  # disk alone doesn't mean the grid was accepted for this setpoint.
+  CUSTOM_AI_GRID_TARGET_MILLI=0
   CUSTOM_T=(); CUSTOM_H=(); CUSTOM_PWM=()
   CUSTOM_TRIPS_CSV=""; CUSTOM_PRETTY=""
   while IFS='|' read -r i t h raw pretty; do
@@ -1011,7 +1014,9 @@ generate_custom_arrays() {
   # explicitly accepted AI grid may only redistribute temperature points; PWM
   # values are re-interpolated from the same configured curve parameters.
   if [ "$CUSTOM_CURVE_INDEX" = "1" ]; then
-    apply_ai_grid_profile_arrays || true
+    if apply_ai_grid_profile_arrays; then
+      CUSTOM_AI_GRID_TARGET_MILLI="$(awk -v t="$CUSTOM_TARGET_C" 'BEGIN{printf "%d",t*1000+0.5}')"
+    fi
   else
     # Legacy point overrides are retained only for hidden compatibility curves 2-5.
     apply_custom_curve_point_overrides

@@ -44,6 +44,7 @@ with tempfile.TemporaryDirectory() as work:
             "--changed-en", "Fan RPM.", "--changed-pl", "Obroty wentylatora.")
         updated_config = yaml.safe_load((app / config).read_text(encoding="utf-8"))
         assert updated_config["version"] == version
+        assert updated_config["stage"] == ("beta" if channel == "field_test" else "stable")
         assert updated_config["description"] == description
         run("release_notes", version, "--output", str(Path(work) / notes.NAME))
         body = (Path(work) / notes.NAME).read_text(encoding="utf-8")

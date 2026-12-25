@@ -18,7 +18,7 @@ The project consists of the Home Assistant App runtime, the native `sbc5_control
 ## Cooling
 Adaptive PWM uses the generated/custom `custom1(T)` curve as its absolute base and adds bounded ±12 pp trim. It includes deadband, confirmation cycles, anti-windup, sign guard, deadband decay, slew limiting and emergency full-fan behavior. Local AI Cooling is secondary to these safeguards.
 
-In Automatic → Balanced, the standard 1% curve adds up to 2 percentage points of PWM above the target. For a 49°C target the full increase applies from 49.5°C to 51°C and ends at 52°C. The saved curve, accepted AI grids and emergency cooling stay unchanged.
+In Automatic → Balanced, the 1% controller adds up to 2 percentage points of PWM on both the standard curve and a valid AI grid. With a 49°C target it adds the full 2 points at 49.5–51°C and returns to the original curve at 52°C. Near the target, a one-point drop immediately after a rise waits one cycle if temperatures are steady. Increases and emergency cooling keep their priority. The stored grid stays unchanged.
 
 ### Reading the cooling log
 
@@ -28,6 +28,7 @@ In Automatic → Balanced, the standard 1% curve adds up to 2 percentage points 
 | `Adaptive Curve Observe` | Divide `trim_at_limit` by `window`. For example, 900 s in 1800 s means the positive correction reached its limit for half the window. The fan can still be below 100% PWM. |
 | `+temp` after `+qual` | For medium and high loads, `W` means the mean temperature failed the check, `I` the current reading and `WI` both. The errors `w` and `i` are signed differences from the target in °C. |
 | `+settled[medium]` | After a hot start at medium load, AI Cooling checks the stable part of the window in Automatic mode. Only a qualified sample increases the training count. |
+| `+burst[medium]` / `+burst[high]` | In Automatic mode, at least three readings over 20 seconds can capture a short change in CPU load. This updates the transient model at most once per 30 seconds. Only steady observations count toward the direct training threshold. |
 
 These readings are in the App log. The HACS integration exposes the existing entities. PMIC temperature measures the chip. Record room temperature separately.
 

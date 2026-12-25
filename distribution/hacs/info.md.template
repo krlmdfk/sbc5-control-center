@@ -12,7 +12,7 @@ Install and start the [SBC5 Control Center app](https://github.com/krlmdfk/sbc5-
 
 The full SBC5 dashboard also uses **Mushroom**, **card-mod** and **ApexCharts Card**. These cards are optional for the sensors.
 
-[Changes and upgrade steps for {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Shared release history](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md) · [Stable release](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+[Changes and upgrade steps for {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Shared release history](https://github.com/krlmdfk/sbc5-control-center/blob/{{VERSION}}/RELEASE_NOTES.md) · [Stable release](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
 
 ## Polski
 
@@ -22,4 +22,4 @@ Najpierw zainstaluj i uruchom [aplikację SBC5 Control Center](https://github.co
 
 Pełny panel SBC5 korzysta też z kart **Mushroom**, **card-mod** i **ApexCharts Card**. Same czujniki działają bez tych dodatków.
 
-[Zmiany i aktualizacja do wersji {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Wspólna historia wydań](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md) · [Wersja stabilna](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+[Zmiany i aktualizacja do wersji {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Wspólna historia wydań](https://github.com/krlmdfk/sbc5-control-center/blob/{{VERSION}}/RELEASE_NOTES.md) · [Wersja stabilna](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)

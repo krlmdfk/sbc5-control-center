@@ -20,24 +20,32 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 
 
 def patch(text: str) -> str:
-    # 3.3.12: lift only the three warm interior points in the stock
-    # Balanced controller. Interpolate between shared endpoints, so the
-    # correction tapers to zero at target and target+3 without a downward
-    # step. Never edit the stored curve, kernel trips or an accepted AI grid.
-    anchor = '        den=$((t2 - t1))\n'
+    # Controller only. No changes to the saved grid, kernel trips or PWM array.
     text = replace_once(
-        text, anchor,
-        '''        if [[ "$max_state" == 100 && "${COOLING_CONTROL_MODE:-}" == automatic &&
-              "${COOLING_AUTO_STYLE:-}" == balanced && "${CUSTOM_CURVE_INDEX:-}" == 1 &&
-              "${CUSTOM_RESPONSE_MODE:-}" == precise && "${CUSTOM_TARGET_PWM_PCT:-}" == 43 &&
-              ! -s "${AI_GRID_PROFILE_FILE:-}" ]] && (( i >= 8 && i <= 11 )); then
-          # Standard anchors at 0, +0.5, +1, +2 and +3 C. Keep both
-          # ends of a shared segment identical whichever side is sampled.
-          (( i > 8 )) && s1=$((s1 + 2))
-          (( i < 11 )) && s2=$((s2 + 2))
-        fi
-''' + anchor,
-        "automatic Balanced warm curve",
+        text,
+        '          state=$(( s1 + (num + den / 2) / den ))\n',
+        '''          # 3.3.14: learned grids move the setpoint away from point 8.
+          # Add the temperature-relative ramp before rounding the interpolation.
+          local warm_target=0 offset=0 lift=0
+          if [[ "$max_state" == 100 && "${COOLING_CONTROL_MODE:-}" == automatic &&
+                "${COOLING_AUTO_STYLE:-}" == balanced && "${CUSTOM_CURVE_INDEX:-}" == 1 &&
+                "${CUSTOM_RESPONSE_MODE:-}" == precise && "${CUSTOM_TARGET_PWM_PCT:-}" == 43 ]]; then
+            if (( ${CUSTOM_AI_GRID_TARGET_MILLI:-0} > 0 )); then
+              warm_target="$CUSTOM_AI_GRID_TARGET_MILLI"
+            elif [[ ! -s "${AI_GRID_PROFILE_FILE:-}" ]]; then
+              warm_target="${CUSTOM_T[8]}"
+            fi
+            offset=$((temp_milli - warm_target))
+            if (( warm_target > 0 && offset > 0 && offset < 3000 )); then
+              # Units are thousandths of a percentage point.
+              lift=2000
+              if (( offset < 500 )); then lift=$((4 * offset)); fi
+              if (( offset > 2000 )); then lift=$((2 * (3000 - offset))); fi
+            fi
+          fi
+          state=$(( s1 + (num * 1000 + (lift + 500) * den) / (den * 1000) ))
+''',
+        "temperature-relative Balanced warm curve",
     )
     text = replace_once(
         text,
@@ -329,6 +337,19 @@ def patch(text: str) -> str:
       # never enters this block at all.
       if [ "$reversal_hold" -gt 0 ] 2>/dev/null; then
         if [ "$last_actuator_direction" = "up" ] && [ "$desired" -lt "$controller_state" ] 2>/dev/null && [ "$error" -gt -2000 ] 2>/dev/null; then
+          # 3.3.14: debounce only a one-point drop on the first tick
+          # after a rise. Never delay a rise, cap, re-entry or a larger drop.
+          if [[ "$COOLING_CONTROL_MODE" == automatic && "${COOLING_AUTO_STYLE:-}" == balanced &&
+                "$reentry_cycle" != true && "${thermal_signal_quality:-}" == good &&
+                "${critical_acoustic_recover:-false}" != true &&
+                "${thermal_trend_fused_milli:-}" =~ ^-?[0-9]+$ ]] &&
+             (( reversal_hold == reversal_guard_cycles && current == controller_state &&
+                before_slew == controller_state - 1 && controller_state <= final_high &&
+                controller_state <= acoustic_ceiling && error >= -750 && error < 2000 &&
+                temp_milli >= target_milli - 750 && temp_milli < target_milli + 2000 &&
+                thermal_trend_fused_milli >= -400 && thermal_trend_fused_milli <= 400 )); then
+            desired="$controller_state"; action="${action}_hold_one_drop"
+          fi
           reversal_limit=$((controller_state - reversal_guard_step))
           if [ "$desired" -lt "$reversal_limit" ] 2>/dev/null; then desired="$reversal_limit"; action="${action}_reversal_guard"; fi
         elif [ "$last_actuator_direction" = "down" ] && [ "$desired" -gt "$controller_state" ] 2>/dev/null && [ "$error" -lt 2000 ] 2>/dev/null; then

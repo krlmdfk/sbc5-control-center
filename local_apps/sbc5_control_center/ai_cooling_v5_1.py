@@ -533,6 +533,64 @@ def _temperature_tag(status: dict[str, Any]) -> str:
     return f"+temp[g={gates},w={window:+.2f},i={instant:+.2f}]"
 
 
+def _short_response(model: dict[str, Any], status: dict[str, Any], now: float) -> bool:
+    """Catch the first continuous 20 s of a burst between 30 s training ticks.
+
+    Only the transient layer may use this evidence. Keep one bounded window
+    across all targets so leaving the bucket or changing mode breaks continuity.
+    """
+    key = "short_response_window"
+    bucket = status.get("workload_bucket")
+    mode = status.get("mode")
+    stamp = _num(status.get("private_sample_epoch"), -1)
+    if (bucket not in TRANSIENT_BUCKETS or mode not in {"learning", "assist"}
+            or status.get("control_mode") != "automatic" or not status.get("pwm_in_operating_range")
+            or not 0 <= now - stamp <= 20 or _dynamic_endpoint_reasons(status)
+            or "fast" in str(status.get("controller_action"))
+            or abs(_num(status.get("temperature_error_c"), 99)) >= 5):
+        model.pop(key, None)
+        return False
+    context = [status.get("target_temp_c"), mode, bucket]
+    window = model.get(key)
+    if (not isinstance(window, dict) or window.get("context") != context
+            or status.get("workload_bucket_changed")
+            or not 0 < now - _num(window.get("last"), -1) <= 15
+            or stamp < _num(window.get("stamp"), -1)):
+        window = {"context": context, "start": now, "first_stamp": stamp}
+        model[key] = window
+    span = now - _num(window.get("start"), now)
+    if "last" in window:
+        dt = now - _num(window.get("last"), now)
+        delta = status["temperature_c"] - _num(window.get("last_temp"), -99)
+        if abs(delta) * 60 > DYNAMIC_MAX_ABS_RATE_C_PER_MIN * dt:
+            window["unstable"] = True
+    window.update(last=now, stamp=stamp, last_temp=status["temperature_c"],
+                  count=int(_num(window.get("count"))) + 1)
+    if span >= 30:
+        return False
+    for field, limit in (("current_pwm_percent", DYNAMIC_MAX_PWM_DELTA_PP),
+                         ("cpu_load_smoothed_percent", DYNAMIC_MAX_LOAD_DELTA_PP),
+                         ("temperature_c", 2.5)):
+        value = _num(status.get(field))
+        lo, hi = "min_" + field, "max_" + field
+        window[lo] = min(value, _num(window.get(lo), value))
+        window[hi] = max(value, _num(window.get(hi), value))
+        if window[hi] - window[lo] > limit:
+            window["unstable"] = True
+    if window["count"] == 1:
+        window["initial_temp"] = status["temperature_c"]
+    if (window.get("unstable") or window["count"] < 3 or not 20 <= span < 30
+            or stamp <= _num(window.get("first_stamp"), stamp)
+            or status.get("training_sample_due") or status.get("qualified_sample")):
+        return False
+    change = status["temperature_c"] - _num(window.get("initial_temp"), status["temperature_c"])
+    rate = change * 60 / span
+    slope = _num(status.get("temperature_slope_c_per_min"), 99)
+    return (abs(change) >= DYNAMIC_MIN_DELTA_TEMP_C and rate * slope > 0
+            and abs(rate) <= DYNAMIC_MAX_ABS_RATE_C_PER_MIN
+            and abs(rate - slope) <= DYNAMIC_MAX_TREND_DISAGREEMENT_C_PER_MIN)
+
+
 def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fields: list[str]):
     model, status, fields = _original_apply(model, status, fields)
 
@@ -542,17 +600,25 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
     load = _num(status.get("cpu_load_smoothed_percent"), _num(status.get("cpu_load_percent"), 0.0))
     observations_total = int(_num(status.get("observations_total"), 0))
     last_transient_obs = int(_num(target_state.get("last_transient_observations_total"), -1))
-    weight = _transient_observation_weight(status)
-
-    if observations_total != last_transient_obs and weight > 0:
+    now = time.time()
+    short = _short_response(model, status, now)
+    weight = _transient_observation_weight(status) if observations_total != last_transient_obs else 0.0
+    # The short sample consumes the same 30 s transient budget. Never add
+    # its weight again on the next regular observation. Keep direct EMA,
+    # qualified counters and the two independent observers on their own clocks.
+    if short:
+        weight = 0.04
+    if 0 <= now - _num(target_state.get("last_transient_epoch"), -30) < 30:
+        weight = 0.0
+    status["short_response_learned"] = short and weight > 0
+    if weight > 0:
         _update_transient_evidence(target_state, load, status, weight)
         target_state["last_transient_weight"] = weight
         target_state["last_transient_bucket"] = status.get("workload_bucket")
-        target_state["last_transient_epoch"] = int(time.time())
+        target_state["last_transient_epoch"] = now
     target_state["last_transient_observations_total"] = observations_total
 
     _augment_transient_diagnostics(status, target_state, load, weight)
-    now = time.time()
     # Target-specific counters survive; short-term pair history never crosses
     # a setpoint change, including a return to a previously learned target.
     if model.get("dynamic_active_target_key") != target_key:
@@ -594,6 +660,8 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
             source += _qualification_tag(status)
         if status.get("qualification_window_source") == "settled_medium":
             source += "+settled[medium]"
+        if status["short_response_learned"]:
+            source += f"+burst[{dynamic['bucket']}]"
         if "+qual[" in source and "+temp[" not in source:
             source += _temperature_tag(status)
         fields[20] = source

@@ -11,9 +11,9 @@ SBC5 Control Center combines a classical temperature-aware fan controller with a
 
 The configured `custom1(T)` fan curve remains the control base. Adaptive PWM can apply bounded trim with deadband, anti-windup behavior, confirmation logic and slew limiting.
 
-In Automatic → Balanced, the standard 1% curve adds up to 2 percentage points of PWM above the target. For a 49°C target the full increase applies from 49.5°C to 51°C and ends at 52°C. The saved curve, accepted AI grids and emergency cooling stay unchanged.
+In Automatic → Balanced, the 1% controller adds up to 2 percentage points of PWM on both the standard curve and a valid AI grid. With a 49°C target it adds the full 2 points at 49.5–51°C and returns to the original curve at 52°C. Near the target, a one-point drop immediately after a rise waits one cycle if temperatures are steady. Increases and emergency cooling keep their priority. The stored grid stays unchanged.
 
-W trybie Automatycznym z profilem Zbalansowanym standardowa krzywa 1% zwiększa PWM powyżej celu o maksymalnie 2 p.p. Przy celu 49°C pełna korekta działa od 49,5°C do 51°C i zanika przy 52°C. Zapisana krzywa, zatwierdzone siatki AI i chłodzenie awaryjne pozostają bez zmian.
+W trybie automatycznym profil Zbalansowany zwiększa PWM o maksymalnie 2 p.p. na standardowej krzywej i na aktywnej siatce AI z rozdzielczością 1%. Przy celu 49°C pełna korekta działa od 49,5°C do 51°C i zanika przy 52°C. Gdy temperatura blisko celu jest stabilna, sterownik odczekuje jeden cykl przed obniżeniem PWM o 1 p.p. tuż po wzroście. Zwiększenie obrotów i chłodzenie awaryjne zachowują priorytet. Zapisana siatka pozostaje bez zmian.
 
 ## AI Cooling
 
@@ -24,6 +24,12 @@ The local AI layer can learn from qualified thermal observations and workload bu
 **EN** In Automatic mode, `+settled[medium]` means a hot start was followed by at least three readings within ±2°C of the target over at least 20 seconds. The spread must stay within 1°C, the absolute trend within 0.6°C/min and the PWM range within 5 percentage points. Gaps over 15 seconds break continuity. Another 20 seconds of stability and the usual 30-second sampling schedule still apply. The forecast keeps the full history.
 
 **PL** W trybie automatycznym `+settled[medium]` oznacza, że po początkowym wzroście temperatury co najmniej trzy pomiary z minimum 20 sekund mieściły się w zakresie ±2°C od celu. Rozrzut temperatury może wynosić do 1°C, tempo zmian do 0,6°C/min, a rozrzut PWM do 5 p.p. Przerwa powyżej 15 sekund przerywa serię. Do nauki potrzeba jeszcze 20 sekund stabilności i nadejścia kolejnego terminu próbkowania co 30 sekund. Prognoza nadal korzysta z całej historii okna.
+
+### `+burst[medium]` / `+burst[high]`
+
+**EN** In Automatic mode, at least three readings over 20 seconds can capture a short change in CPU load. This updates the transient model at most once per 30 seconds. Only steady observations count toward the direct training threshold.
+
+**PL** W trybie automatycznym co najmniej trzy odczyty z 20 sekund mogą potwierdzić krótką zmianę obciążenia CPU. Model reakcji na zmiany aktualizuje się najwyżej raz na 30 sekund. Do progu nauki bezpośredniej liczą się wyłącznie stabilne obserwacje.
 
 [Back to SBC5 Control Center](index.md)
 

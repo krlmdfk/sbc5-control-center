@@ -4,6 +4,9 @@
 
 W aplikacji zainstalowanej z repozytorium SBC5 otwórz kartę **Informacje** i włącz **Automatyczne aktualizacje**. Supervisor sam sprawdza dostępność wersji po odświeżeniu repozytorium. Instalacja HAOS nie uruchamia aktualizacji aplikacji. Jeśli automatyka jest wyłączona, zainstaluj dostępne wydanie z panelu aktualizacji. Dla instalacji lokalnej skorzystaj z [pakietu ZIP](LOCAL_ZIP_UPDATE.md). Integrację HACS zaktualizuj osobno i uruchom ponownie Home Assistant.
 
+## Wydania testowe
+Wydania field-test od wersji 3.3.14 trafiają na osobne gałęzie `field-test/<wersja>` oraz do sekcji Releases w obu repozytoriach. W sklepie na gałęzi `main` pozostaje wersja stabilna. Pakiet ZIP z wydania testowego służy do aktualizacji instalacji lokalnej. Przy instalacji sklepowej Supervisor wymaga, aby tę samą wersję oferowało źródło aplikacji w sklepie. Użyj integracji HACS o numerze odpowiadającym aplikacji. Zachowaj sprawdzoną kopię konfiguracji i danych SBC5 poza Raspberry Pi. Po aktualizacji obu składników uruchom ponownie Home Assistant.
+
 ## Profil custom1 po zmianie systemu
 
 W Narzędziach deweloperskich sprawdź stan `sensor.sbc5_fan_profile_activation`. Atrybuty pokazują stan z chwili `last_update`. Sprawdź również temperaturę CPU i obroty wentylatora.

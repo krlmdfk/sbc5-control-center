@@ -97,7 +97,7 @@ jobs:
                 exit 1
               fi
               ;;
-            3.3.10|3.3.11|3.3.12)
+            3.3.10|3.3.11|3.3.12|3.3.14)
               if [ "$RELEASE_CHANNEL" != "field_test" ]; then
                 echo "$VERSION is approved for field-test only; stable publication requires actual hardware validation." >&2
                 exit 1
@@ -110,7 +110,7 @@ jobs:
               fi
               ;;
             *)
-              echo "Only the audited 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.2.5, 3.2.6, 3.2.7, 3.2.8, 3.2.9, 3.3.0 and 3.3.1 release paths and the explicitly approved 3.3.2, 3.3.3, 3.3.4, 3.3.5, 3.3.6, 3.3.7, 3.3.9, 3.3.10, 3.3.11 and 3.3.12 field-test paths, and the 3.3.8 and 3.3.13 hardware-verified stable paths are supported." >&2
+              echo "Only the audited 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.2.5, 3.2.6, 3.2.7, 3.2.8, 3.2.9, 3.3.0 and 3.3.1 release paths and the explicitly approved 3.3.2, 3.3.3, 3.3.4, 3.3.5, 3.3.6, 3.3.7, 3.3.9, 3.3.10, 3.3.11, 3.3.12 and 3.3.14 field-test paths, and the 3.3.8 and 3.3.13 hardware-verified stable paths are supported." >&2
               exit 1
               ;;
           esac
@@ -129,6 +129,23 @@ jobs:
             echo "Unsupported release channel." >&2
             exit 1
           fi
+
+      # Supervisor reads config.yaml and the App manifest from main. A
+      # GitHub prerelease flag alone cannot isolate field-test updates.
+      - name: Select publication branch
+        env:
+          CHANNEL: ${{ inputs.release_channel }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          case "$CHANNEL" in
+            stable) branch=main ;;
+            field_test) branch="field-test/$VERSION" ;;
+            *) exit 1 ;;
+          esac
+          test "$GITHUB_REF" = "refs/heads/$branch"
+          echo "RELEASE_BRANCH=$branch" >> "$GITHUB_ENV"
 
       - name: Preflight version
         env:
@@ -229,6 +246,9 @@ jobs:
         run: |
           set -euo pipefail
           git clone "https://x-access-token:${HACS_TOKEN}@github.com/${HACS_REPO}.git" /tmp/sbc5-hacs
+          if git -C /tmp/sbc5-hacs show-ref --quiet --verify "refs/remotes/origin/$RELEASE_BRANCH"; then
+            git -C /tmp/sbc5-hacs checkout --detach "refs/remotes/origin/$RELEASE_BRANCH"
+          fi
           HACS_CURRENT="$(python -c 'import json; print(json.load(open("/tmp/sbc5-hacs/custom_components/sbc5_control_center/manifest.json"))["version"])')"
           if [ "$HACS_CURRENT" != "$CURRENT_VERSION" ] && [ "$HACS_CURRENT" != "$VERSION" ]; then
             echo "Unexpected HACS version: App=$CURRENT_VERSION HACS=$HACS_CURRENT target=$VERSION" >&2
@@ -267,7 +287,7 @@ jobs:
               echo "HACS $VERSION already synchronized; updating approved release documentation only."
             fi
             git commit -m "Release ${VERSION}"
-            git push origin HEAD:main
+            git push origin "HEAD:refs/heads/$RELEASE_BRANCH"
           fi
           echo "HACS_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
@@ -301,6 +321,12 @@ jobs:
 
       # The artifact is the exact file HACS downloads; its GitHub download_count
       # is therefore an honest download signal (not unique installations).
+      - name: Compare the prepared App and the validated HACS commit
+        if: ${{ !inputs.dry_run }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/check_companion_parity.py --role app --hacs-ref "$HACS_SHA"
+
       - name: Build and verify HACS installation ZIP
         if: ${{ !inputs.dry_run }}
         env:
@@ -340,7 +366,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "Release ${VERSION}"
-          git push origin HEAD:main
+          git push origin "HEAD:refs/heads/$RELEASE_BRANCH"
           echo "MAIN_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Publish main GitHub Release

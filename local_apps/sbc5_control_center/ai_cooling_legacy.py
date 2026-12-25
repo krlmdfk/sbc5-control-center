@@ -1349,6 +1349,8 @@ def step(args: argparse.Namespace) -> int:
         "qualification_policy": QUALIFICATION_POLICY,
         "qualification_tier": qualification_tier,
         "current_pwm_percent": current,
+        "pwm_in_operating_range": valid_operating,
+        "private_sample_epoch": telemetry.get("sample_epoch") if args.require_private_telemetry else None,
         "pwm_range_30s_percent": pwm_window_range,
         "pwm_window_span_seconds": int(round(pwm_window_span)),
         "pmic_power_w": pmic_power,

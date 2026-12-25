@@ -57,7 +57,7 @@ Track CPU temperature, fan speed (RPM), PWM and power as Home Assistant entities
 
 ### Current release
 
-[Changes and upgrade steps for {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Shared release history](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md) · [Stable release](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+[Changes and upgrade steps for {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Shared release history](https://github.com/krlmdfk/sbc5-control-center/blob/{{VERSION}}/RELEASE_NOTES.md) · [Stable release](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
 
 ### Requirements
 
@@ -119,7 +119,7 @@ Integracja udostępnia temperaturę CPU, obroty wentylatora (RPM), sygnał PWM i
 
 ### Aktualne wydanie
 
-[Zmiany i aktualizacja do wersji {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Wspólna historia wydań](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md) · [Wersja stabilna](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
+[Zmiany i aktualizacja do wersji {{VERSION}}](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/{{VERSION}}) · [Wspólna historia wydań](https://github.com/krlmdfk/sbc5-control-center/blob/{{VERSION}}/RELEASE_NOTES.md) · [Wersja stabilna](https://github.com/krlmdfk/sbc5-control-center-integration/releases/latest)
 
 ### Wymagania
 

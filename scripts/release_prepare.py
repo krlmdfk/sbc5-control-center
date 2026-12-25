@@ -296,6 +296,10 @@ def main() -> int:
 
     config_path = APP / "config.yaml"
     text = config_path.read_text(encoding="utf-8")
+    stage = "stable" if args.release_channel == "stable" else "beta"
+    text, changed = re.subn(r"(?m)^stage: [^\n]+$", f"stage: {stage}", text)
+    if changed != 1:
+        raise SystemExit("Expected one App stage marker")
     text = re.sub(r"(?m)^version:\s*[^\n]+$", f"version: {new}", text, count=1)
     config_path.write_text(text, encoding="utf-8")
 

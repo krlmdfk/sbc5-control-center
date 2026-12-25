@@ -238,6 +238,9 @@ jobs:
       - name: Test Balanced cooling and medium-load learning
         run: python scripts/test_cooling_3_3_12.py
 
+      - name: Test rendered AI grids and short burst learning
+        run: python scripts/test_cooling_3_3_14.py
+
       - name: Test acoustic PWM ceiling safety and runtime patches
         run: python scripts/test_acoustic_pwm_ceiling.py
 
