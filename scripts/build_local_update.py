@@ -21,7 +21,7 @@ MANIFEST = ROOT / "update-manifest.json"
 
 
 def required_runtime_files(root: Path = ROOT) -> set[str]:
-    """Enumerate every App build-context file referenced by Dockerfile COPY.
+    """Enumerate Dockerfile COPY inputs and the matching HA integration files.
 
     Directories must be recursively included: the manifest is the ZIP allow-list
     and an omitted source breaks the installed Docker build even if CI sees it.
@@ -58,6 +58,14 @@ def required_runtime_files(root: Path = ROOT) -> set[str]:
                         required.add(member.relative_to(root).as_posix())
             else:
                 raise FileNotFoundError(f"Dockerfile COPY line {line_no}: missing source {source}")
+    # Local updates also install custom_components directly. A file in the
+    # container's bridge alone cannot satisfy an import in Home Assistant.
+    bridge_prefix = (app_rel / "bridge").as_posix() + "/"
+    native_prefix = "custom_components/sbc5_control_center/"
+    required |= {
+        native_prefix + path.removeprefix(bridge_prefix)
+        for path in required if path.startswith(bridge_prefix)
+    }
     return required
 
 
@@ -78,7 +86,7 @@ def load_manifest() -> dict:
     missing = missing_runtime_files(files)
     if missing:
         raise SystemExit(
-            "Update ZIP would omit Dockerfile COPY inputs; run "
+            "Update ZIP would omit Dockerfile COPY inputs or integration files; run "
             "scripts/update_manifest_hashes.py before packaging:\n"
             + "\n".join(f"- {name}" for name in missing)
         )

@@ -174,7 +174,7 @@ def main() -> int:
     if args.strict_manifest_hashes:
         expect(
             not missing_runtime,
-            "Release manifest omits Dockerfile COPY inputs:\n"
+            "Release manifest omits Dockerfile COPY inputs or integration files:\n"
             + "\n".join(f"- {item}" for item in missing_runtime),
         )
     elif missing_runtime:

@@ -10,12 +10,18 @@ on:
       - 'local_apps/sbc5_control_center/rust-core/**'
       - 'local_apps/sbc5_control_center/Dockerfile'
       - 'local_apps/sbc5_control_center/run.sh'
+      - 'local_apps/sbc5_control_center/run_legacy.sh'
+      - 'local_apps/sbc5_control_center/ai_cooling*.py'
+      - 'scripts/test_performance_3_3_16.py'
       - '.github/workflows/rust-core.yml'
   pull_request:
     paths:
       - 'local_apps/sbc5_control_center/rust-core/**'
       - 'local_apps/sbc5_control_center/Dockerfile'
       - 'local_apps/sbc5_control_center/run.sh'
+      - 'local_apps/sbc5_control_center/run_legacy.sh'
+      - 'local_apps/sbc5_control_center/ai_cooling*.py'
+      - 'scripts/test_performance_3_3_16.py'
 
 permissions:
   contents: read

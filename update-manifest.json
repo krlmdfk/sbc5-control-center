@@ -147,7 +147,7 @@
     "local_apps/sbc5_control_center/translations/pl.yaml": "8526f19ea8d602a95ab1098321b765d7f688c9eaa19761d7a71866c07db3ea79",
     "local_apps/sbc5_control_center/update_status_card.json": "d4a82cea1533a76fe5e3b44d6a65e220ec3377fcf2ef6c785e61582d3a956159",
     "packages/sbc5_control_center.yaml": "1847bc62e67d9ee21e3b64e54d8f148975420d419bdcae55e3120a533fe5c79f",
-    "scripts/build_local_update.py": "7de00ebe320647331869183a530704244ee3b6040f9e8c4287b872594328e6d5",
+    "scripts/build_local_update.py": "2d9693361a4296852646533a4fbd859e31befa4e264453ae4fc63fc83e891e6b",
     "scripts/test_canary_migration.py": "18d58b755c5a117cb7433746c7243064ecfc3624120a3383fd6d367a4744bf55",
     "scripts/test_migration_profile_guard.py": "7b1551baf8a81258079a632b735fe0a330687d85b1b2e0200e3b0ba3174bf830",
     "scripts/test_runtime_robustness.py": "06de2b0650ad61c5de317d1da77b0816df3bad80a441aa8d671f0adb80d45139",
@@ -170,7 +170,8 @@
     "local_apps/sbc5_control_center/patch_acoustic_post_slew_3_2_6.py": "908dcc9fd7253e85743335cac93ebfed25828d8aa899fe937524b2e2a54eb5e3",
     "local_apps/sbc5_control_center/patch_thermal_budget_monitor_3_2_7.py": "b1c5d7801ec46a5b409950b4438ad0196053a8cd87800d6d307def6c2ca381ff",
     "local_apps/sbc5_control_center/config_ui/diagnostics.js": "120de52fd316e71450e52923a42453afc3371992fd91eb0aa6b1e13c72fdb44a",
-    "RELEASE_NOTES.md": "b326c2b980b73d218e2d7e9671348c25a14dff0e6090f1cd2209d453b7f783cc"
+    "RELEASE_NOTES.md": "b326c2b980b73d218e2d7e9671348c25a14dff0e6090f1cd2209d453b7f783cc",
+    "custom_components/sbc5_control_center/download_counts.py": "11ec3264a30bc680f5cf1fdd19e114a70bb523f831dacb09579cd8e6b1dd3897"
   },
   "installation_channels": [
     "local",
