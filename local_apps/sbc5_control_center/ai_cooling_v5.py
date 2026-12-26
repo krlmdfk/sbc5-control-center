@@ -13,12 +13,8 @@ run_legacy.sh.
 """
 from __future__ import annotations
 
-import contextlib
 import importlib.util
-import io
-import json
 import math
-import os
 from pathlib import Path
 import sys
 import time
@@ -64,31 +60,6 @@ def _num(value: Any, default: float = 0.0) -> float:
 
 def _clamp(value: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, value))
-
-
-def _read_json(path: str | Path) -> dict[str, Any]:
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-def _write_json(path: str | Path, payload: dict[str, Any], *, durable: bool = False) -> None:
-    # Reuse the proven atomic writer from v4 when available.
-    writer = getattr(legacy, "_atomic_json", None)
-    if callable(writer):
-        writer(Path(path), payload, durable=durable)
-        return
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".v5.tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    if durable:
-        with tmp.open("r+") as handle:
-            handle.flush()
-            os.fsync(handle.fileno())
-    os.replace(tmp, p)
 
 
 def _argv_value(name: str, default: str = "") -> str:
@@ -528,50 +499,8 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
 
 
 def _run_step() -> int:
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        rc = legacy.main()
-    captured = buffer.getvalue()
-    lines = [line for line in captured.splitlines() if line.strip()]
-    if rc != 0 or not lines:
-        if captured:
-            print(captured, end="")
-        return rc
-
-    final = lines[-1]
-    fields = final.split("\t")
-    if len(fields) < 14:
-        print(captured, end="")
-        return rc
-
-    model_path = _argv_value("--model")
-    status_path = _argv_value("--status")
-    mirror_path = _argv_value("--mirror")
-    if not model_path or not status_path:
-        print(captured, end="")
-        return rc
-
-    model = _read_json(model_path)
-    status = _read_json(status_path)
-    try:
-        model, status, fields = _apply_hierarchical_step(model, status, fields)
-        _write_json(model_path, model, durable=bool(status.get("qualified_sample")))
-        _write_json(status_path, status, durable=False)
-        if mirror_path:
-            # v4 rate-limits the mirror; v5 writes only on the same evaluator call
-            # and does not add any polling activity.
-            _write_json(mirror_path, status, durable=False)
-    except Exception as exc:
-        # Fail open to the proven v4 output. A v5 diagnostic error must never
-        # prevent Adaptive PWM or the legacy AI learner from operating.
-        print(f"AI Cooling v5 wrapper fallback: {exc}", file=sys.stderr)
-        print(captured, end="")
-        return rc
-
-    for line in lines[:-1]:
-        print(line)
-    print("\t".join(fields))
-    return rc
+    # The legacy writer commits the fully evaluated step under the model lock.
+    return legacy.main(finalize_step=_apply_hierarchical_step)
 
 
 def main() -> int:

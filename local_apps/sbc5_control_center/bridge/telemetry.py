@@ -669,7 +669,18 @@ def _snapshot_from_payload(payload: dict[str, Any], *, source: str, age: float) 
     temp = float(payload["cpu_temperature"])
     if temp < -20 or temp > 150:
         raise ValueError("invalid CPU temperature")
-    local = _read_local_system_metrics()
+    # Complete app snapshots already include these fields. Keep explicit
+    # nulls and collect the local fallback once only for a missing key.
+    local: dict[str, object] | None = None
+
+    def with_fallback(key: str, default: Any = None) -> Any:
+        nonlocal local
+        if key in payload:
+            return payload[key]
+        if local is None:
+            local = _read_local_system_metrics()
+        return local.get(key, default)
+
     return build_snapshot(
         temp,
         payload["fan_rpm"],
@@ -754,43 +765,43 @@ def _snapshot_from_payload(payload: dict[str, Any], *, source: str, age: float) 
         firmware_version=payload.get("firmware_version", ""),
         firmware_build=payload.get("firmware_build", ""),
         bootloader_version=payload.get("bootloader_version", ""),
-        memory_total_mb=payload.get("memory_total_mb", local.get("memory_total_mb")),
-        memory_available_mb=payload.get("memory_available_mb", local.get("memory_available_mb")),
-        memory_used_mb=payload.get("memory_used_mb", local.get("memory_used_mb")),
-        memory_used_percent=payload.get("memory_used_percent", local.get("memory_used_percent")),
-        swap_total_mb=payload.get("swap_total_mb", local.get("swap_total_mb")),
-        swap_used_mb=payload.get("swap_used_mb", local.get("swap_used_mb")),
-        swap_free_mb=payload.get("swap_free_mb", local.get("swap_free_mb")),
-        swap_used_percent=payload.get("swap_used_percent", local.get("swap_used_percent")),
-        rootfs_device=payload.get("rootfs_device", local.get("rootfs_device", "")),
-        rootfs_mountpoint=payload.get("rootfs_mountpoint", local.get("rootfs_mountpoint", "/")),
-        rootfs_total_gb=payload.get("rootfs_total_gb", local.get("rootfs_total_gb")),
-        rootfs_used_gb=payload.get("rootfs_used_gb", local.get("rootfs_used_gb")),
-        rootfs_free_gb=payload.get("rootfs_free_gb", local.get("rootfs_free_gb")),
-        rootfs_used_percent=payload.get("rootfs_used_percent", local.get("rootfs_used_percent")),
-        load_1m=payload.get("load_1m", local.get("load_1m")),
-        load_5m=payload.get("load_5m", local.get("load_5m")),
-        load_15m=payload.get("load_15m", local.get("load_15m")),
-        uptime_seconds=payload.get("uptime_seconds", local.get("uptime_seconds")),
-        cpu_core_count=payload.get("cpu_core_count", local.get("cpu_core_count")),
+        memory_total_mb=with_fallback("memory_total_mb"),
+        memory_available_mb=with_fallback("memory_available_mb"),
+        memory_used_mb=with_fallback("memory_used_mb"),
+        memory_used_percent=with_fallback("memory_used_percent"),
+        swap_total_mb=with_fallback("swap_total_mb"),
+        swap_used_mb=with_fallback("swap_used_mb"),
+        swap_free_mb=with_fallback("swap_free_mb"),
+        swap_used_percent=with_fallback("swap_used_percent"),
+        rootfs_device=with_fallback("rootfs_device", ""),
+        rootfs_mountpoint=with_fallback("rootfs_mountpoint", "/"),
+        rootfs_total_gb=with_fallback("rootfs_total_gb"),
+        rootfs_used_gb=with_fallback("rootfs_used_gb"),
+        rootfs_free_gb=with_fallback("rootfs_free_gb"),
+        rootfs_used_percent=with_fallback("rootfs_used_percent"),
+        load_1m=with_fallback("load_1m"),
+        load_5m=with_fallback("load_5m"),
+        load_15m=with_fallback("load_15m"),
+        uptime_seconds=with_fallback("uptime_seconds"),
+        cpu_core_count=with_fallback("cpu_core_count"),
         cpu_core_frequencies_mhz=payload.get("cpu_core_frequencies_mhz", []),
         cpu_core_usage_percent=payload.get("cpu_core_usage_percent", []),
-        cpu_model=payload.get("cpu_model", local.get("cpu_model", "")),
-        hostname=payload.get("hostname", local.get("hostname", "")),
-        network_interface=payload.get("network_interface", local.get("network_interface", "")),
-        ipv4=payload.get("ipv4", local.get("ipv4", "")),
-        network_rx_bytes=payload.get("network_rx_bytes", local.get("network_rx_bytes")),
-        network_tx_bytes=payload.get("network_tx_bytes", local.get("network_tx_bytes")),
-        throttled_raw=payload.get("throttled_raw", local.get("throttled_raw", "")),
-        undervoltage=payload.get("undervoltage", local.get("undervoltage")),
-        frequency_capped=payload.get("frequency_capped", local.get("frequency_capped")),
-        throttled=payload.get("throttled", local.get("throttled")),
-        soft_temp_limit=payload.get("soft_temp_limit", local.get("soft_temp_limit")),
-        undervoltage_occurred=payload.get("undervoltage_occurred", local.get("undervoltage_occurred")),
-        frequency_capped_occurred=payload.get("frequency_capped_occurred", local.get("frequency_capped_occurred")),
-        throttled_occurred=payload.get("throttled_occurred", local.get("throttled_occurred")),
-        soft_temp_limit_occurred=payload.get("soft_temp_limit_occurred", local.get("soft_temp_limit_occurred")),
-        thermal_zones=payload.get("thermal_zones", local.get("thermal_zones", [])),
+        cpu_model=with_fallback("cpu_model", ""),
+        hostname=with_fallback("hostname", ""),
+        network_interface=with_fallback("network_interface", ""),
+        ipv4=with_fallback("ipv4", ""),
+        network_rx_bytes=with_fallback("network_rx_bytes"),
+        network_tx_bytes=with_fallback("network_tx_bytes"),
+        throttled_raw=with_fallback("throttled_raw", ""),
+        undervoltage=with_fallback("undervoltage"),
+        frequency_capped=with_fallback("frequency_capped"),
+        throttled=with_fallback("throttled"),
+        soft_temp_limit=with_fallback("soft_temp_limit"),
+        undervoltage_occurred=with_fallback("undervoltage_occurred"),
+        frequency_capped_occurred=with_fallback("frequency_capped_occurred"),
+        throttled_occurred=with_fallback("throttled_occurred"),
+        soft_temp_limit_occurred=with_fallback("soft_temp_limit_occurred"),
+        thermal_zones=with_fallback("thermal_zones", []),
     )
 
 

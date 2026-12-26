@@ -68,7 +68,12 @@ for version, channel, acknowledged, hardware, expected in (
     ("3.3.15", "field_test", "false", "true", 1),
     ("3.3.15", "stable", "true", "true", 1),
     ("3.3.16", "field_test", "true", "true", 1),
-    ("3.3.16", "stable", "false", "true", 1),
+    ("3.3.16", "field_test", "true", "false", 1),
+    ("3.3.16", "stable", "true", "false", 1),
+    ("3.3.16", "stable", "false", "false", 1),
+    ("3.3.16", "stable", "false", "true", 0),
+    ("3.3.17", "field_test", "true", "true", 1),
+    ("3.3.17", "stable", "false", "true", 1),
 ):
     result = subprocess.run(["bash", "-c", run], capture_output=True, text=True,
         env=dict(os.environ, VERSION=version, RELEASE_CHANNEL=channel,

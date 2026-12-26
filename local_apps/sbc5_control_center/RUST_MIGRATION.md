@@ -43,6 +43,8 @@ New native state:
 
 The files use schema `1` and are replaced atomically.
 
+Since 3.3.16 the daemon still replaces both diagnostic snapshots every two seconds by default. It requests a disk sync for each file on the first write and then every 30 seconds. A failed sync is retried at the next sample. After a sudden power loss, the most recent diagnostic samples may be missing. The next sample regenerates them. Settings and AI checkpoints keep their own persistence rules.
+
 ## Runtime fallback
 
 At container start, `/usr/local/bin/sbc5-core self-test` is executed. If it succeeds, the Rust daemon starts at a two-second collection interval. If it fails, SBC5 logs the failure and starts the compatibility control plane instead. Native telemetry therefore cannot prevent the fan safety layer from starting.

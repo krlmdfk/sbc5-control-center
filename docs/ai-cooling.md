@@ -23,6 +23,10 @@ W pobliżu celu profil Zbalansowany może ograniczyć spadek PWM z 3–4 do 2 p.
 
 The local AI layer can learn from qualified thermal observations and workload buckets, expose confidence and prediction history, and assist cooling within a limited correction range.
 
+From 3.3.16, the controller computes the final AI result in memory and writes the model once per cycle. If the forecast fails, it saves the base result. An unavailable Home Assistant status mirror does not interrupt the private model update. The learning criteria, temperature target and PWM limits are unchanged.
+
+Od wersji 3.3.16 sterownik oblicza końcowy wynik AI w pamięci i zapisuje model raz na cykl. Przy błędzie prognozy zapisuje wynik bazowy. Niedostępność kopii stanu dla Home Assistanta nie przerywa zapisu modelu w aplikacji. Kryteria uczenia, temperatura docelowa i limity PWM pozostają bez zmian.
+
 ### Medium load / Średnie obciążenie
 
 **EN** `+plateau[medium]` In Automatic mode, AI can learn from four or more readings across 30 seconds of stable medium load. The first qualifying sample carries a weight of 0.45. A gap over 15 seconds breaks the series. Temperature must stay within 2°C of the target with a spread of at most 0.75°C. PWM can vary by up to 3 percentage points and CPU load by up to 6. The training schedule stays unchanged.

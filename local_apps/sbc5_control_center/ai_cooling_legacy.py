@@ -1491,16 +1491,34 @@ def step(args: argparse.Namespace) -> int:
     mirror_due = qualified or last_mirror <= 0 or (now - last_mirror) >= 30.0
     if mirror_due:
         model["last_status_mirror_epoch"] = int(now)
-    _atomic_json(model_path, model, durable=durable_checkpoint)
-    _atomic_json(status_path, status, durable=False)
-    if mirror_path and mirror_due:
-        _atomic_json(mirror_path, status, durable=False)
-
-    print(
+    row = (
         f"{output}\t{ai_state}\t{reason}\t{confidence}\t{prediction}\t{qn}\t{correction}\t{workload}"
         f"\t{int(status['observations_total'])}\t{int(status['bin_observations'])}\t{int(status['qualified_samples_total'])}"
         f"\t{1 if qualified else 0}\t{rejection_reason}\t{stable_streak}"
     )
+    finalize = getattr(args, "finalize_step", None)
+    if finalize is not None:
+        try:
+            # Preserve the old JSON boundary and isolate v4 from partial v5 mutations.
+            # Only select v5 after both the step and its TSV conversion succeed.
+            base_model, base_status = json.loads(json.dumps(
+                [model, status], separators=(",", ":"), ensure_ascii=False
+            ))
+            final_model, final_status, fields = finalize(base_model, base_status, row.split("\t"))
+            row = "\t".join(fields)
+            model, status, mirror_due = final_model, final_status, True
+        except Exception as exc:
+            print(f"AI Cooling v5 wrapper fallback: {exc}", file=sys.stderr)
+    _atomic_json(model_path, model, durable=durable_checkpoint)
+    _atomic_json(status_path, status, durable=False)
+    if mirror_path and mirror_due:
+        try:
+            _atomic_json(mirror_path, status, durable=False)
+        except OSError as exc:
+            # The private model and status are authoritative. A full HA share
+            # must not discard the control response or repeat the learning step.
+            print(f"AI Cooling status mirror unavailable: {exc}", file=sys.stderr)
+    print(row)
     return 0
 
 
@@ -1611,7 +1629,7 @@ def reset(args: argparse.Namespace) -> int:
     return 0
 
 
-def main() -> int:
+def main(*, finalize_step=None) -> int:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("step")
@@ -1659,6 +1677,8 @@ def main() -> int:
     r.add_argument("--mirror", default="")
     r.set_defaults(func=reset)
     args = p.parse_args()
+    if args.cmd == "step":
+        args.finalize_step = finalize_step
     return args.func(args)
 
 

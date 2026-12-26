@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SCHEMA: u32 = 1;
@@ -38,10 +38,10 @@ fn run() -> Result<(), Box<dyn Error>> {
             let mirror = option_value(&args, "--mirror").map(PathBuf::from);
             let payload = collect_status(None)?;
             if let Some(path) = status.as_deref() {
-                atomic_write(path, &payload)?;
+                atomic_write(path, &payload, true)?;
             }
             if let Some(path) = mirror.as_deref() {
-                atomic_write(path, &payload)?;
+                atomic_write(path, &payload, true)?;
             }
             println!("{payload}");
             Ok(())
@@ -95,6 +95,8 @@ fn daemon(args: &[String]) -> Result<(), Box<dyn Error>> {
         .clamp(1, 60);
     let parent_pid = parent_pid().unwrap_or(0);
     let mut previous = read_cpu_times().unwrap_or_default();
+    let mut status_sync = None;
+    let mut mirror_sync = None;
 
     eprintln!(
         "SBC5 Rust Core {} started: status={} interval={}s parent_pid={}",
@@ -116,11 +118,11 @@ fn daemon(args: &[String]) -> Result<(), Box<dyn Error>> {
         previous = current;
         match collect_status(Some(&usage)) {
             Ok(payload) => {
-                if let Err(err) = atomic_write(&status, &payload) {
+                if let Err(err) = publish_status(&status, &payload, &mut status_sync) {
                     eprintln!("SBC5 Rust Core: status write failed: {err}");
                 }
                 if let Some(path) = mirror.as_deref() {
-                    if let Err(err) = atomic_write(path, &payload) {
+                    if let Err(err) = publish_status(path, &payload, &mut mirror_sync) {
                         eprintln!("SBC5 Rust Core: mirror write failed: {err}");
                     }
                 }
@@ -281,7 +283,30 @@ fn read_fan_rpm() -> Option<u64> {
     None
 }
 
-fn atomic_write(path: &Path, payload: &str) -> Result<(), Box<dyn Error>> {
+// These snapshots contain live, reproducible diagnostics only. Refresh
+// both paths every sample while limiting forced syncs independently.
+// The one-shot probe still requests immediate durability.
+const STATUS_SYNC_INTERVAL: Duration = Duration::from_secs(30);
+
+fn sync_due(last: Option<Instant>, now: Instant) -> bool {
+    last.is_none_or(|t| now.saturating_duration_since(t) >= STATUS_SYNC_INTERVAL)
+}
+
+fn publish_status(
+    path: &Path,
+    payload: &str,
+    last_sync: &mut Option<Instant>,
+) -> Result<(), Box<dyn Error>> {
+    let now = Instant::now();
+    let durable = sync_due(*last_sync, now);
+    atomic_write(path, payload, durable)?;
+    if durable {
+        *last_sync = Some(now);
+    }
+    Ok(())
+}
+
+fn atomic_write(path: &Path, payload: &str, durable: bool) -> Result<(), Box<dyn Error>> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -290,8 +315,52 @@ fn atomic_write(path: &Path, payload: &str) -> Result<(), Box<dyn Error>> {
         let mut file = File::create(&tmp)?;
         file.write_all(payload.as_bytes())?;
         file.write_all(b"\n")?;
-        file.sync_all()?;
+        if durable {
+            file.sync_all()?;
+        }
     }
     fs::rename(tmp, path)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diagnostic_sync_cadence() {
+        let start = Instant::now();
+        assert!(sync_due(None, start));
+        assert!(!sync_due(Some(start), start + Duration::from_secs(29)));
+        assert!(sync_due(Some(start), start + Duration::from_secs(30)));
+        let mut last = None;
+        let mut count = 0;
+        for i in 0..1800 {
+            let now = start + Duration::from_secs(i * 2);
+            if sync_due(last, now) {
+                last = Some(now);
+                count += 1;
+            }
+        }
+        assert_eq!(count, 120);
+    }
+
+    #[test]
+    fn diagnostics_publish_between_syncs_and_retry_failed_writes() {
+        let dir = env::temp_dir().join(format!("sbc5-status-{}", process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("status.json");
+        let mut last = None;
+        publish_status(&path, "1", &mut last).unwrap();
+        let original = last.unwrap();
+        publish_status(&path, "2", &mut last).unwrap();
+        assert_eq!(last, Some(original));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "2\n");
+        let mut other = None;
+        assert!(publish_status(&path.join("bad"), "3", &mut other).is_err());
+        assert_eq!(other, None);
+        publish_status(&dir.join("mirror.json"), "3", &mut other).unwrap();
+        assert!(other.is_some());
+        fs::remove_dir_all(&dir).unwrap();
+    }
 }

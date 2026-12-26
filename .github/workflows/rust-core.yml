@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - migration/rust-3.0.0
+      - 'release/**'
     paths:
       - 'local_apps/sbc5_control_center/rust-core/**'
       - 'local_apps/sbc5_control_center/Dockerfile'
@@ -44,6 +45,10 @@ jobs:
       - name: Check native core
         run: cargo +1.85.0 check --target "${{ matrix.target }}"
 
+      - name: Test diagnostic sync and recovery
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: cargo +1.85.0 test --locked
+
       - name: Release build (host)
         if: matrix.target == 'x86_64-unknown-linux-musl'
         run: |
@@ -63,3 +68,15 @@ jobs:
         run: |
           bash -n local_apps/sbc5_control_center/run.sh
           bash -n local_apps/sbc5_control_center/run_legacy.sh
+
+  alpine-telemetry:
+    name: Alpine telemetry and AI checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify PMIC arithmetic and persistence on BusyBox
+        run: |
+          docker run --rm -v "$PWD:/source:ro" -w /source alpine:3.24 sh -ec '
+            apk add --no-cache bash python3 jq
+            python3 -B scripts/test_performance_3_3_16.py
+          '

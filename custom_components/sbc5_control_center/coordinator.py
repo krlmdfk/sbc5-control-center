@@ -197,6 +197,8 @@ class SBC5Coordinator(DataUpdateCoordinator[SBC5CoordinatorData]):
         )
         # Reuse the existing coordinator; never fetch GitHub during 15 s telemetry polls.
         self._release_downloads: dict[str, int | None] = {"app": None, "hacs": None}
+        self._counter_entry = config_entry
+        self._download_task = None
         self._downloads_refresh_at = 0.0
 
     async def _async_update_data(self) -> SBC5CoordinatorData:
@@ -222,18 +224,15 @@ class SBC5Coordinator(DataUpdateCoordinator[SBC5CoordinatorData]):
 
         ethernet_health = await self.hass.async_add_executor_job(_read_ethernet_health, self.hass)
 
-        # Optional public download counters; failures cannot block telemetry or cooling.
-        if time.monotonic() >= self._downloads_refresh_at:
+        # Do not delay the first sensor refresh on GitHub. The entry owns
+        # cancellation on unload. Completed counts join the next regular poll.
+        if time.monotonic() >= self._downloads_refresh_at and (
+            self._download_task is None or self._download_task.done()
+        ):
             self._downloads_refresh_at = time.monotonic() + 6 * 3600
-            try:
-                fresh = await self.hass.async_add_executor_job(fetch_download_counts)
-                if isinstance(fresh, dict):
-                    for source in ("app", "hacs"):
-                        value = fresh.get(source)
-                        if isinstance(value, int) and value >= 0:
-                            self._release_downloads[source] = value
-            except Exception as exc:  # read-only optional external service
-                _LOGGER.debug("SBC5 release counters unavailable: %s", exc)
+            self._download_task = self._counter_entry.async_create_background_task(
+                self.hass, self._refresh_counts(), "sbc5_refresh_release_counts"
+            )
 
         app_update = AppUpdateInfo(
             state=state,
@@ -258,6 +257,18 @@ class SBC5Coordinator(DataUpdateCoordinator[SBC5CoordinatorData]):
             telemetry=telemetry, app_update=app_update, thermal_predictor=thermal_predictor, ethernet_health=ethernet_health,
             release_downloads=dict(self._release_downloads),
         )
+
+    async def _refresh_counts(self) -> None:
+        try:
+            fresh = await self.hass.async_add_executor_job(fetch_download_counts)
+            if isinstance(fresh, dict):
+                for source in ("app", "hacs"):
+                    value = fresh.get(source)
+                    if type(value) is int and value >= 0:
+                        self._release_downloads[source] = value
+        except Exception as exc:  # read-only optional external service
+            _LOGGER.debug("SBC5 release counters unavailable: %s", exc)
+
 
 class SBC5RealtimeCoordinator(DataUpdateCoordinator[RealtimeCoolingSnapshot]):
     """Balanced 5-second coordinator for CPU temperature and fan telemetry."""

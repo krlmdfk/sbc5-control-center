@@ -7263,7 +7263,7 @@ collect_pmic_telemetry() {
   SYS_PMIC_RAILS_JSON='[]'
   SYS_PMIC_SOURCE="unavailable"
 
-  local bin="" out="" line key rail value v a power total="0" item tempout read_epoch=0
+  local bin="" out="" line key rail value v a tempout read_epoch=0
   local -a items=()
   declare -A currents=()
   declare -A volts=()
@@ -7303,16 +7303,24 @@ collect_pmic_telemetry() {
     a="${currents[$rail]}"
     v="${volts[$rail]:-}"
     [ -n "$v" ] || continue
-    power="$(awk -v a="$a" -v v="$v" 'BEGIN{printf "%.5f", a*v}')"
-    total="$(awk -v a="$total" -v b="$power" 'BEGIN{printf "%.5f", a+b}')"
-    item="$(jq -cn --arg rail "$rail" --argjson current_a "$a" --argjson voltage_v "$v" --argjson power_w "$power" \
-      '{rail:$rail,current_a:$current_a,voltage_v:$voltage_v,power_w:$power_w}')"
-    items+=("$item")
+    [[ "$rail" != *$'\t'* ]] || continue
+    items+=("$rail"$'\t'"$a"$'\t'"$v")
   done
 
   if [ "${#items[@]}" -gt 0 ]; then
-    SYS_PMIC_RAILS_JSON="$(printf '%s\n' "${items[@]}" | jq -s 'sort_by(.rail)')"
-    SYS_PMIC_POWER_W="$(awk -v v="$total" 'BEGIN{printf "%.3f", v}')"
+    # Preserve the original traversal order and round *each* rail and
+    # running sum to five places before rounding total watts to three.
+    local batch rails_json
+    batch="$(printf '%s\n' "${items[@]}" | awk -F '\t' '
+      BEGIN { OFS="\t" }
+      { w=sprintf("%.5f",$2*$3); s=sprintf("%.5f",s+w); print $1,$2,$3,w }
+      END { printf "%.3f\n", s }')" || return 1
+    [[ "$batch" == *$'\n'* ]] || return 1
+    rails_json="$(jq -Rn '[inputs | split("\t") |
+      {rail:.[0], current_a:(.[1]|tonumber), voltage_v:(.[2]|tonumber), power_w:(.[3]|tonumber)}]
+      | sort_by(.rail)' <<< "${batch%$'\n'*}")" || return 1
+    SYS_PMIC_RAILS_JSON="$rails_json"
+    SYS_PMIC_POWER_W="${batch##*$'\n'}"
     SYS_PMIC_AVAILABLE="true"
     SYS_PMIC_SAMPLE_EPOCH="$read_epoch"
     SYS_PMIC_SOURCE="vcgencmd:pmic_read_adc"
