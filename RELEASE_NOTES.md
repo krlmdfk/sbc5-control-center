@@ -6,6 +6,20 @@ Choose the same version for the App and HACS. **Field-test** builds are prerelea
 
 Wybierz tę samą wersję aplikacji i integracji HACS. **Field-test** oznacza wydanie testowe. Przed testami zapisz kopię konfiguracji i danych SBC5 poza urządzeniem.
 
+## 3.3.15
+
+**Field-test** · 2026-12-26 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.15) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.15)
+
+### English
+
+- Balanced mode smooths fan speed drops and can add 1 PWM percentage point after sustained trim saturation. AI can learn from 30 seconds of stable medium CPU load.
+- Back up SBC5 off the device and update both the App and HACS integration to 3.3.15. Restart Home Assistant after installation/update.
+
+### Polski
+
+- Profil Zbalansowany łagodzi spadki obrotów i może dodać 1 p.p. PWM po dłuższej pracy na limicie korekty. AI może uczyć się po 30 sekundach stabilnego średniego obciążenia CPU.
+- Zapisz kopię SBC5 poza urządzeniem i zaktualizuj aplikację oraz integrację HACS do 3.3.15. Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.14
 
 **Field-test** · 2026-12-25 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.14) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.14)

@@ -1,5 +1,27 @@
 # Changelog — SBC5 Control Center
 
+## 3.3.15 — 2026-12-26 · Field-test
+
+### English
+
+#### Changed
+
+- Balanced mode smooths fan speed drops and can add 1 PWM percentage point after sustained trim saturation. AI can learn from 30 seconds of stable medium CPU load.
+
+#### Upgrade notes
+
+- Back up SBC5 off the device and update both the App and HACS integration to 3.3.15. Restart Home Assistant after installation/update.
+
+### Polski
+
+#### Zmieniono
+
+- Profil Zbalansowany łagodzi spadki obrotów i może dodać 1 p.p. PWM po dłuższej pracy na limicie korekty. AI może uczyć się po 30 sekundach stabilnego średniego obciążenia CPU.
+
+#### Informacje o aktualizacji
+
+- Zapisz kopię SBC5 poza urządzeniem i zaktualizuj aplikację oraz integrację HACS do 3.3.15. Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.14 — 2026-12-25 · Field-test
 
 ### English

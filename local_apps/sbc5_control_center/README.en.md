@@ -2,7 +2,7 @@
 
 > Control Raspberry Pi 5 cooling and monitor CPU temperature, fan speed and power in Home Assistant OS.
 
-**App release:** 3.3.14 · **Card UI:** 3.3.14 · **HA OS:** `>= 18.3` · **Core:** `>= 2026.10.1` · **License:** Apache-2.0
+**App release:** 3.3.15 · **Card UI:** 3.3.15 · **HA OS:** `>= 18.3` · **Core:** `>= 2026.10.1` · **License:** Apache-2.0
 
 [Release notes](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
 

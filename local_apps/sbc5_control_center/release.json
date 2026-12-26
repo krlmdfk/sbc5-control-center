@@ -1,14 +1,14 @@
 {
-  "version": "3.3.14",
-  "release_date": "2026-12-25",
+  "version": "3.3.15",
+  "release_date": "2026-12-26",
   "restart_required": "home_assistant",
-  "summary": "Balanced cooling now uses the AI grid, smooths brief fan speed changes and learns from short bursts of CPU activity.",
-  "package_version": "3.3.14",
-  "card_ui_version": "3.3.14",
+  "summary": "Balanced mode smooths fan speed drops and can add 1 PWM percentage point after sustained trim saturation. AI can learn from 30 seconds of stable medium CPU load.",
+  "package_version": "3.3.15",
+  "card_ui_version": "3.3.15",
   "name": "SBC5 Control Center",
   "minimum_home_assistant_os": "18.3",
   "minimum_home_assistant_core": "2026.10.1",
   "older_versions_status": "not_tested_or_supported",
   "versioning_policy": "unified",
-  "summary_pl": "Profil Zbalansowany koryguje PWM także z siatką AI i ogranicza krótkie wahania obrotów. AI uczy się z krótkich zmian obciążenia CPU."
+  "summary_pl": "Profil Zbalansowany łagodzi spadki obrotów i może dodać 1 p.p. PWM po dłuższej pracy na limicie korekty. AI może uczyć się po 30 sekundach stabilnego średniego obciążenia CPU."
 }

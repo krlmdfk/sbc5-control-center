@@ -1,6 +1,6 @@
 # SBC5 Control Center
 
-**Wersja 3.3.14 | Raspberry Pi 5 | HA OS 18.3+ | Core 2026.10.1+**
+**Wersja 3.3.15 | Raspberry Pi 5 | HA OS 18.3+ | Core 2026.10.1+**
 
 [Release notes / Informacje o wydaniach](https://github.com/krlmdfk/sbc5-control-center/blob/main/RELEASE_NOTES.md)
 
