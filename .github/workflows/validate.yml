@@ -60,7 +60,7 @@ jobs:
           hacs_ref=main
           # Before promotion, compare the matching pair of release branches.
           # The live store continues to compare main with main.
-          if [[ "$GITHUB_REF" =~ ^refs/heads/release/([0-9]+[.][0-9]+[.][0-9]+)$ ]]; then
+          if [[ "$GITHUB_REF" =~ ^refs/heads/release/([0-9]+[.][0-9]+[.][0-9]+(-rc[0-9]+)?)$ ]]; then
             hacs_ref="release-${BASH_REMATCH[1]}"
           fi
           python scripts/check_companion_parity.py --role app --hacs-ref "$hacs_ref"

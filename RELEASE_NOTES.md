@@ -6,6 +6,20 @@ Choose the same version for the App and HACS. **Field-test** builds are prerelea
 
 Wybierz tę samą wersję aplikacji i integracji HACS. **Field-test** oznacza wydanie testowe. Przed testami zapisz kopię konfiguracji i danych SBC5 poza urządzeniem.
 
+## 3.3.16
+
+**Candidate** · 2026-12-26 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.16) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.16)
+
+### English
+
+- SBC5 batches PMIC calculations and reduces AI disk writes. Sensors can start without waiting for GitHub. Local update ZIPs now include the integration’s download counter module.
+- Restart Home Assistant after installation/update.
+
+### Polski
+
+- SBC5 oblicza moc linii zasilania PMIC w jednej operacji i ogranicza zapisy AI na dysku. Czujniki uruchamiają się bez czekania na GitHub. Lokalny ZIP zawiera teraz moduł liczników pobrań integracji.
+- Po instalacji/aktualizacji uruchom ponownie Home Assistant.
+
 ## 3.3.15
 
 **Field-test** · 2026-12-26 · [App](https://github.com/krlmdfk/sbc5-control-center/releases/tag/3.3.15) · [HACS](https://github.com/krlmdfk/sbc5-control-center-integration/releases/tag/3.3.15)

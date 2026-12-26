@@ -1,5 +1,5 @@
 name: SBC5 Control Center
-version: 3.3.15
+version: 3.3.16
 slug: sbc5_control_center
 description: "Raspberry Pi 5 · Fan control, CPU temperature and power / Sterowanie wentylatorem, temperatura CPU i pobór mocy"
 arch:

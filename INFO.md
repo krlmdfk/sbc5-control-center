@@ -9,9 +9,9 @@
 
 | Parameter / Parametr | Value / Wartość |
 |---|---|
-| App version / Wersja aplikacji | **3.3.15** |
-| Card UI | **3.3.15** |
-| Release channel / Kanał wydania | **<!-- channel -->Field-test<!-- /channel -->** |
+| App version / Wersja aplikacji | **3.3.16** |
+| Card UI | **3.3.16** |
+| Release channel / Kanał wydania | **<!-- channel -->Candidate<!-- /channel -->** |
 | Architecture / Architektura | `aarch64` |
 | Home Assistant OS | `>= 18.3` |
 | Home Assistant Core | `>= 2026.10.1` |
