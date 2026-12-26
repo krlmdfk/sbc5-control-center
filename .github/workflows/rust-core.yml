@@ -86,3 +86,36 @@ jobs:
             apk add --no-cache bash python3 jq
             python3 -B scripts/test_performance_3_3_16.py
           '
+
+  arm64-image:
+    name: Build and smoke-test the App image on ARM64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: local_apps/sbc5_control_center
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the release Dockerfile without publishing
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          version="$(jq -er .version release.json)"
+          docker build --platform linux/arm64 --build-arg BUILD_ARCH=aarch64 \
+            --build-arg BUILD_VERSION="$version" -t sbc5:check .
+          test "$(docker image inspect -f '{{.Architecture}}' sbc5:check)" = arm64
+      - name: Check packaged scripts, native core and integration without hardware access
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --cap-drop ALL --read-only \
+            --entrypoint /bin/bash sbc5:check -ec '
+              set -o pipefail
+              bash -n /run.sh
+              bash -n /run_legacy.sh
+              sbc5-core self-test | jq -e ".ok == true"
+              test -s /bridge/download_counts.py
+              test "$(jq -er .version /release.json)" = "$(jq -er .version /bridge/manifest.json)"
+              python3 -B -c "import ast, pathlib; [ast.parse(p.read_bytes()) for p in pathlib.Path(\"/bridge\").glob(\"*.py\")]"
+            '
