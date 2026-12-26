@@ -1,0 +1,70 @@
+name: Request SBC5 3.3.15 field test
+on:
+  push:
+    branches: ['ops/field-test-3.3.15-783867ee']
+    paths: ['.github/workflows/request-3-3-15-field-test.yml']
+
+# One request from the release owner. No checkout or deployment from this branch.
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    if: github.repository == 'krlmdfk/sbc5-control-center' && github.actor == 'krlmdfk' && github.run_attempt == 1 && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_HEAD: '783867ee9eda057a320da17b27dec5193c3b1530'
+      CI_RUN: '51923227084'
+    steps:
+      - name: Verify the dry run and request 3.3.15 field testing
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          workflow="$repo/actions/workflows/release.yml"
+          check_sources() {
+            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "c088ee0a038b3d96d48bc81a501be1a2612f5269"
+            test "$(gh api "$repo/git/ref/heads/field-test/3.3.15" --jq .object.sha)" = "$EXPECTED_HEAD"
+            test "$(gh api "repos/krlmdfk/sbc5-control-center-integration/git/ref/heads/main" --jq .object.sha)" = "fb2f6015244c12ad60a0ec44cef7d2a8f3384c1e"
+            test "$(gh api "$repo/actions/runs/$CI_RUN" --jq '[.head_sha, .event, .conclusion] | join(" ")')" = "$EXPECTED_HEAD push success"
+          }
+          request() {
+            check_sources
+            gh api --method POST "$workflow/dispatches" -f 'ref=field-test/3.3.15' \
+              -f 'inputs[version]=3.3.15' -f 'inputs[release_date]=2026-12-26' \
+              -f 'inputs[restart_required]=home_assistant' \
+              -f 'inputs[summary_en]=Balanced mode smooths fan speed drops and can add 1 PWM percentage point after sustained trim saturation. AI can learn from 30 seconds of stable medium CPU load.' \
+              -f 'inputs[summary_pl]=Profil Zbalansowany łagodzi spadki obrotów i może dodać 1 p.p. PWM po dłuższej pracy na limicie korekty. AI może uczyć się po 30 sekundach stabilnego średniego obciążenia CPU.' \
+              -f "inputs[dry_run]=$1" -f 'inputs[hardware_verified]=false' \
+              -f 'inputs[release_channel]=field_test' -f "inputs[field_test_acknowledged]=$2"
+          }
+          runs="$workflow/runs?event=workflow_dispatch&branch=field-test%2F3.3.15&head_sha=$EXPECTED_HEAD&per_page=5"
+          test "$(gh api "$runs" --jq .total_count)" = 0
+          request true false
+          for i in {1..50}; do
+            run_id="$(gh api "$runs" --jq 'if .total_count == 1 then .workflow_runs[0].id else empty end')"
+            if [[ "$run_id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 3
+          done
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "$repo/actions/runs/$run_id" --jq .head_sha)" = "$EXPECTED_HEAD"
+          echo "Dry run $run_id"
+          for i in {1..45}; do
+            result="$(gh api "$repo/actions/runs/$run_id" --jq '.conclusion // "pending"')"
+            if [ "$result" != pending ]; then break; fi
+            sleep 4
+          done
+          test "$result" = success
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n sbc5-3.3.15-preflight -D "$RUNNER_TEMP/checked"
+          cd "$RUNNER_TEMP/checked"
+          if [ -d dist ]; then cd dist; fi
+          sha256sum --check --strict SBC5_UPDATE_3.3.15.zip.sha256
+          unzip -tq SBC5_UPDATE_3.3.15.zip
+          test "$(unzip -p SBC5_UPDATE_3.3.15.zip local_apps/sbc5_control_center/release.json | jq -r .version)" = 3.3.15
+          echo "687bab5ee329c9f2bb762c8efb469aa3981073f348b8f2abf03b8c3f60e8f14b  RELEASE_NOTES.md" | sha256sum --check --strict
+          test "$(unzip -p SBC5_UPDATE_3.3.15.zip update-manifest.json | sha256sum | cut -d' ' -f1)" = "29befa4262fce8cb4a7b0228ae2d02bc81be5ae6dda3c5d06ff3b4820a56b629"
+          test "$(gh api "$runs" --jq .total_count)" = 1
+          unzip -p SBC5_UPDATE_3.3.15.zip local_apps/sbc5_control_center/config.yaml | grep -Fx "stage: experimental"
+          request false true
+          echo "Requested 3.3.15 through the guarded field-test workflow."
