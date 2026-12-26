@@ -92,6 +92,7 @@ def patch(text: str) -> str:
         '  local last_actuator_direction="none" reversal_hold=0 reversal_guard_cycles=2 reversal_guard_step=1 requested_before_actuator=0 reversal_limit=0\n',
         '  local last_actuator_direction="none" reversal_hold=0 reversal_guard_cycles=2 reversal_guard_step=1 requested_before_actuator=0 reversal_limit=0\n'
         '  local steady_bias=0 steady_since=-1 steady_last_step=-1 steady_last_tick=-1 steady_now=0 effective_trim=0 steady_reason=init steady_elapsed=0 steady_log_tick=-1\n'
+        '  local balanced_since=-1 balanced_latched=0 balanced_lift=0\n'
         '  local shadow_history="" shadow_last=-1 shadow_target=-1 shadow_prev_ok=0 shadow_prev_sat=0 shadow_sat=0 shadow_sat_seconds=0 shadow_sat_flag=0 shadow_ok=0 shadow_window=0 shadow_good=0 shadow_ready=false shadow_masked=false shadow_kept="" shadow_segment="" shadow_start=0 shadow_end=0 shadow_flag=0 shadow_cutoff=0 shadow_dt=0 curve_obs_last=-1 curve_obs_target=-1 curve_obs_prev=0 curve_obs_elapsed=0 curve_obs_sat=0 curve_obs_dt=0 curve_obs_ok=0 curve_obs_review=false curve_obs_streak=0 curve_limit_prev=0 curve_limit_elapsed=0 shadow_candidate_ready=false\n',
         "steady bias lifecycle variables",
     )
@@ -100,6 +101,7 @@ def patch(text: str) -> str:
         '      last_actuator_direction="none"; reversal_hold=0\n',
         '      last_actuator_direction="none"; reversal_hold=0\n'
         '      steady_bias=0; steady_since=-1; steady_last_step=-1; steady_last_tick=-1\n'
+        '      balanced_since=-1; balanced_latched=0; balanced_lift=0\n'
         '      shadow_history=""; shadow_last=-1; shadow_target=-1; shadow_prev_ok=0; shadow_prev_sat=0\n'
         '      curve_obs_last=-1; curve_obs_target=-1; curve_obs_prev=0; curve_obs_elapsed=0; curve_obs_sat=0; curve_obs_review=false; curve_obs_streak=0; curve_limit_elapsed=0; curve_limit_prev=0\n',
         "steady bias ownership reset",
@@ -292,18 +294,45 @@ def patch(text: str) -> str:
          [ "$thermal_trend_fused_milli" -gt 400 ]; then shadow_blocker=trend
     elif [ "$shadow_good" -lt 126 ]; then shadow_blocker=history
     fi
+    # 3.3.15: one volatile point of baseline support. Read the measured
+    # saturation history, not the advisory review flags. Do not write the
+    # curve, modify the trim integrator or move the final actuator limits.
+    balanced_lift=0
+    if [[ "$COOLING_CONTROL_MODE" != automatic || "${COOLING_AUTO_STYLE:-}" != balanced ||
+          "${CUSTOM_CURVE_INDEX:-}" != 1 || "${CUSTOM_RESPONSE_MODE:-}" != precise ||
+          "${CUSTOM_TARGET_PWM_PCT:-}" != 43 || "${max_state:-}" != 100 ||
+          "$reentry_cycle" == true || "$action" == safety_max ]] ||
+       (( shadow_window == 0 || adaptive_trim_limit <= 0 )); then
+      balanced_since=-1; balanced_latched=0
+    else
+      if (( balanced_since < 0 )); then balanced_since=$steady_now; fi
+      if (( shadow_window >= 180 && steady_now - balanced_since >= 180 &&
+            shadow_sat_seconds >= 90 && shadow_sat == 1 )); then
+        balanced_latched=1
+      elif (( shadow_sat_seconds < 45 || adaptive_trim <= 0 || error <= 0 )); then
+        balanced_latched=0
+      fi
+      if [[ "$thermal_signal_quality" == good && "${thermal_trend_fused_milli:-}" =~ ^-?[0-9]+$ ]] &&
+         (( balanced_latched && adaptive_trim >= adaptive_trim_limit - 2 &&
+            error >= 800 && error < 3000 && temp_milli >= target_milli + 800 &&
+            temp_milli < target_milli + 3000 && thermal_trend_fused_milli >= -400 &&
+            thermal_trend_fused_milli <= 1000 )); then
+        balanced_lift=1
+      fi
+    fi
     # 3.3.5: observe qualification even if PWM is unchanged or normal trim masks the floor.
     steady_elapsed=0
     [ "$steady_since" -ge 0 ] && steady_elapsed=$((steady_now - steady_since))
     if [ "$steady_log_tick" -lt 0 ] || [ "$steady_now" -lt "$steady_log_tick" ] ||
        [ $((steady_now - steady_log_tick)) -ge 60 ]; then
-      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked} v2_sat=${shadow_sat} v2_sat_seconds=${shadow_sat_seconds}s curve_window=${curve_obs_elapsed}s curve_warm_sat=${curve_obs_sat}s curve_review=${curve_obs_review} v2_blocker=${shadow_blocker}. v2_candidate_ready=${shadow_candidate_ready} v2_candidate_min=90s."
+      log "Steady Bias: floor=${steady_bias}pp base=${adaptive_trim}pp effective=${effective_trim}pp qualified=${steady_elapsed}s reason=${steady_reason}; error=${error}mC trend=${thermal_trend_fused_milli}mC/min quality=${thermal_signal_quality}; v2_window=${shadow_window}s v2_good=${shadow_good}s v2_ready=${shadow_ready} v2_masked=${shadow_masked} v2_sat=${shadow_sat} v2_sat_seconds=${shadow_sat_seconds}s curve_window=${curve_obs_elapsed}s curve_warm_sat=${curve_obs_sat}s curve_review=${curve_obs_review} v2_blocker=${shadow_blocker}. v2_candidate_ready=${shadow_candidate_ready} v2_candidate_min=90s balanced_lift=${balanced_lift}pp."
       steady_log_tick="$steady_now"
     fi
     if [ "$action" = "safety_max" ]; then
       target_state="$max_state"
     else
       target_state=$((curve_state + effective_trim))
+      target_state=$((target_state + balanced_lift))
 ''',
         "bounded steady-state bias floor",
     )
@@ -329,6 +358,21 @@ def patch(text: str) -> str:
         desired=$((controller_state + step_up)); action="${action}_slew_up"
       elif [ "$desired" -lt $((controller_state - step_down)) ] 2>/dev/null; then
         desired=$((controller_state - step_down)); action="${action}_slew_down"
+      fi
+
+      # 3.3.15: soften ordinary small drops near target only. The original
+      # release rate wins during cooldown, safety recovery or a tighter cap.
+      if [[ "$COOLING_CONTROL_MODE" == automatic && "${COOLING_AUTO_STYLE:-}" == balanced &&
+            "$reentry_cycle" != true && "${thermal_signal_quality:-}" == good &&
+            "${critical_acoustic_recover:-false}" != true &&
+            "${thermal_trend_fused_milli:-}" =~ ^-?[0-9]+$ ]] &&
+         (( max_state == 100 && current == controller_state &&
+            controller_state <= final_high && controller_state <= acoustic_ceiling &&
+            before_slew >= controller_state - 4 && desired < controller_state - 2 &&
+            error >= -250 && error < 2000 && temp_milli >= target_milli - 250 &&
+            temp_milli < target_milli + 2000 && thermal_trend_fused_milli >= -1000 &&
+            thermal_trend_fused_milli <= 1000 )); then
+        desired=$((controller_state - 2)); action="${action}_balanced_release"
       fi
 
       # 3.1.32 Actuator Reversal Guard: for two controller cycles after a

@@ -62,8 +62,13 @@ for version, channel, acknowledged, hardware, expected in (
     ("3.3.14", "field_test", "false", "false", 1),
     ("3.3.14", "field_test", "false", "true", 1),
     ("3.3.14", "stable", "true", "true", 1),
-    ("3.3.15", "field_test", "true", "true", 1),
     ("3.3.15", "stable", "false", "true", 1),
+    ("3.3.15", "field_test", "true", "false", 0),
+    ("3.3.15", "field_test", "false", "false", 1),
+    ("3.3.15", "field_test", "false", "true", 1),
+    ("3.3.15", "stable", "true", "true", 1),
+    ("3.3.16", "field_test", "true", "true", 1),
+    ("3.3.16", "stable", "false", "true", 1),
 ):
     result = subprocess.run(["bash", "-c", run], capture_output=True, text=True,
         env=dict(os.environ, VERSION=version, RELEASE_CHANNEL=channel,
@@ -77,16 +82,16 @@ assert "HEAD:main" not in str(steps)
 for step in ("Clone and synchronize HACS repository", "Commit and push main release metadata"):
     assert 'git push origin "HEAD:refs/heads/$RELEASE_BRANCH"' in steps[step]["run"]
 for channel, branch, expected in (
-    ("field_test", "field-test/3.3.14", True),
-    ("field_test", "field-test/3.3.13", False),
+    ("field_test", "field-test/3.3.15", True),
+    ("field_test", "field-test/3.3.14", False),
     ("field_test", "main", False),
-    ("stable", "field-test/3.3.14", False),
+    ("stable", "field-test/3.3.15", False),
     ("stable", "main", True),
 ):
     with tempfile.TemporaryDirectory() as work:
         output = Path(work) / "env"
         result = subprocess.run(["bash", "-c", selector],
-            env=dict(os.environ, VERSION="3.3.14", CHANNEL=channel,
+            env=dict(os.environ, VERSION="3.3.15", CHANNEL=channel,
                      GITHUB_REF=f"refs/heads/{branch}", GITHUB_ENV=str(output)), timeout=5)
         assert (result.returncode == 0) == expected
         if expected:

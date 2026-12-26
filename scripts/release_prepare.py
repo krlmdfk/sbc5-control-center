@@ -159,6 +159,17 @@ def restart_text(restart: str, lang: str) -> str:
     return (en if lang == "en" else pl)[restart]
 
 
+def upgrade_text(version: str, args, lang: str) -> str:
+    restart = restart_text(args.restart_required, lang)
+    if args.release_channel != "field_test":
+        return restart
+    backup = {
+        "en": f"Back up SBC5 off the device and update both the App and HACS integration to {version}.",
+        "pl": f"Zapisz kopię SBC5 poza urządzeniem i zaktualizuj aplikację oraz integrację HACS do {version}.",
+    }
+    return f"{backup[lang]} {restart}"
+
+
 def release_sections(args, lang: str) -> dict[str, list[str]]:
     suffix = "en" if lang == "en" else "pl"
     summary = getattr(args, f"summary_{suffix}").strip()
@@ -179,7 +190,8 @@ def prepend_changelog(version: str, release_date: str, args) -> None:
 
     en = release_sections(args, "en")
     pl = release_sections(args, "pl")
-    entry = [f"## {version} — {release_date}", "", "### English", ""]
+    suffix = " · Field-test" if args.release_channel == "field_test" else ""
+    entry = [f"## {version} — {release_date}{suffix}", "", "### English", ""]
     for title, key in [
         ("Added", "added"),
         ("Changed", "changed"),
@@ -189,7 +201,7 @@ def prepend_changelog(version: str, release_date: str, args) -> None:
     ]:
         if en[key]:
             entry.extend([f"#### {title}", "", *(f"- {x}" for x in en[key]), ""])
-    entry.extend(["#### Upgrade notes", "", f"- {restart_text(args.restart_required, 'en')}", ""])
+    entry.extend(["#### Upgrade notes", "", f"- {upgrade_text(version, args, 'en')}", ""])
 
     entry.extend(["### Polski", ""])
     for title, key in [
@@ -201,7 +213,7 @@ def prepend_changelog(version: str, release_date: str, args) -> None:
     ]:
         if pl[key]:
             entry.extend([f"#### {title}", "", *(f"- {x}" for x in pl[key]), ""])
-    entry.extend(["#### Informacje o aktualizacji", "", f"- {restart_text(args.restart_required, 'pl')}", "", ""])
+    entry.extend(["#### Informacje o aktualizacji", "", f"- {upgrade_text(version, args, 'pl')}", "", ""])
     block = "\n".join(entry)
 
     m = re.match(r"(#[^\n]*\n(?:\n)?)", text)
@@ -216,7 +228,7 @@ def write_release_notes(version: str, args, release: dict) -> None:
         lines = [getattr(args, f"summary_{lang}")]
         for category in release_sections(args, lang).values():
             lines.extend(category)
-        lines.append(restart_text(args.restart_required, lang))
+        lines.append(upgrade_text(version, args, lang))
         sections[language] = lines
     release_notes.prepend(version, release["release_date"], args.release_channel, sections)
 

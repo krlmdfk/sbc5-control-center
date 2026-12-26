@@ -52,6 +52,12 @@ with tempfile.TemporaryDirectory() as work:
         body = (Path(work) / notes.NAME).read_text(encoding="utf-8")
         assert list(notes.entries(body)) == [version]
         assert notes.channel(body) == notes.CHANNELS[channel]
+        if channel == "field_test":
+            assert f"integrację HACS do {version}." in body
+            assert f"HACS integration to {version}." in body
+            changelog = (app / config.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+            assert " · Field-test" in changelog.splitlines()[2]
+            assert f"integrację HACS do {version}." in changelog
         assert body.count("Fan RPM.") == body.count("Obroty wentylatora.") == 1
         updated = notes.entries((app / notes.NAME).read_text(encoding="utf-8"))
         assert updated == {version: body, **history}

@@ -660,6 +660,8 @@ def _apply_hierarchical_step(model: dict[str, Any], status: dict[str, Any], fiel
             source += _qualification_tag(status)
         if status.get("qualification_window_source") == "settled_medium":
             source += "+settled[medium]"
+        elif status.get("qualification_window_source") == "medium_plateau":
+            source += "+plateau[medium]"
         if status["short_response_learned"]:
             source += f"+burst[{dynamic['bucket']}]"
         if "+qual[" in source and "+temp[" not in source:

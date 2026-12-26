@@ -241,6 +241,9 @@ jobs:
       - name: Test rendered AI grids and short burst learning
         run: python scripts/test_cooling_3_3_14.py
 
+      - name: Test bounded Balanced correction and medium-load qualification
+        run: python scripts/test_cooling_3_3_15.py
+
       - name: Test acoustic PWM ceiling safety and runtime patches
         run: python scripts/test_acoustic_pwm_ceiling.py
 

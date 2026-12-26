@@ -107,6 +107,19 @@ assert replay(61, 62, 51, 1000, 75, trend=0)[0] == 62
 assert replay(61, 57, 51, 1000, 75, trend=0)[0] == 60
 assert replay(61, 60, 51, 2000, 75, trend=0)[0] == 60
 
+# 3.3.15: soft release only for a small down-step with a reliable signal.
+for request in (59, 60):
+    assert replay(63, request, 51, 1000, 75, hold=0)[:2] == (61, "normal_balanced_release")
+for bypass in (dict(quality="spike_filtered"), dict(raw=48000), dict(trend=-1001),
+               dict(style="quiet"), dict(mode="hybrid"), dict(mode="manual"),
+               dict(recovering="true"), dict(reentry="true")):
+    assert replay(63, 59, 51, 1000, 75, hold=0, **bypass)[0] == 59, bypass
+assert replay(63, 59, 51, 1000, 59, hold=0)[0] == 59
+assert replay(63, 58, 51, 1000, 75, hold=0)[0] == 59
+assert replay(63, 59, 51, 2000, 75, hold=0)[0] == 59
+assert replay(63, 66, 51, 1000, 75, hold=0)[0] == 66
+assert replay(63, 59, 51, 1000, 75, hold=2)[0] == 62
+
 # logs-13: 05:37:50; logs-16: 05:14:51, 05:15:17, 05:15:27.
 for case, expected in [
     ((86, 96, 84, 7300, 82), 96),

@@ -6,9 +6,9 @@ Otwórz **Ustawienia → Aplikacje → SBC5 Control Center → Informacje**. Je�
 
 ## Wydania testowe
 
-Wersja **3.3.14** jest dostępna w tym samym repozytorium sklepu jako aktualizacja testowa. Na GitHubie ostatnim stabilnym wydaniem pozostaje **3.3.13**. Jeśli chcesz zostać przy wersji stabilnej, wyłącz **Automatyczne aktualizacje** aplikacji i pomiń 3.3.14.
+W tym samym repozytorium sklepu mogą pojawiać się wydania testowe. Przy włączonych automatycznych aktualizacjach Supervisor może je zainstalować. Jeśli chcesz pozostać przy [wersji stabilnej](https://github.com/krlmdfk/sbc5-control-center/releases/latest), wyłącz **Automatyczne aktualizacje** aplikacji i pomijaj wydania oznaczone jako **Field-test**.
 
-Przed testem zapisz kopię konfiguracji i danych SBC5 poza Raspberry Pi. Zaktualizuj aplikację i integrację HACS do 3.3.14, a następnie uruchom ponownie Home Assistant. Zachowaj dotychczasowe repozytorium i instalację aplikacji.
+Przed testem zapisz kopię konfiguracji i danych SBC5 poza Raspberry Pi. Zaktualizuj aplikację i integrację HACS do tej samej wersji, a następnie uruchom ponownie Home Assistant. Zachowaj dotychczasowe repozytorium i instalację aplikacji.
 
 ## Profil custom1 po zmianie systemu
 

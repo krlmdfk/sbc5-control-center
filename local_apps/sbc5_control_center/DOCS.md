@@ -80,6 +80,8 @@ The base is the `custom1(T)` curve. The controller may apply a limited trim, but
 
 In Automatic → Balanced, the 1% controller adds up to 2 percentage points of PWM on both the standard curve and a valid AI grid. With a 49°C target it adds the full 2 points at 49.5–51°C and returns to the original curve at 52°C. Near the target, a one-point drop immediately after a rise waits one cycle if temperatures are steady. Increases and emergency cooling keep their priority. The stored grid stays unchanged.
 
+Near the target, Balanced can reduce a 3–4 point PWM drop to 2 points per cycle. On the precise 1% curve with a 43% anchor, `balanced_lift=1pp` adds one temporary point when the fan has reached the positive trim limit on the warm side for at least 90 of the last 180 seconds. The extra point drops out as the temperature falls. The saved curve and safety limits stay unchanged.
+
 ### 6. AI Cooling
 
 AI runs locally and does not send the model to external services. Learning uses qualified samples assigned to the `idle`, `low`, `medium`, and `high` load buckets. The model can operate in Learning mode or in a limited Assist mode.
@@ -93,6 +95,7 @@ On the card, the **AI Cooling** tile expands the complete diagnostics view: buck
 | `Cooling Sample` | Compare RPM at similar PWM and power. Samples use existing telemetry about every two minutes. Zero RPM means a measured stop. `na` marks unavailable readings. |
 | `Adaptive Curve Observe` | Divide `trim_at_limit` by `window`. For example, 900 s in 1800 s means the positive correction reached its limit for half the window. The fan can still be below 100% PWM. |
 | `+temp` after `+qual` | For medium and high loads, `W` means the mean temperature failed the check, `I` the current reading and `WI` both. The errors `w` and `i` are signed differences from the target in °C. |
+| `+plateau[medium]` | In Automatic mode, AI can learn from four or more readings across 30 seconds of stable medium load. The first qualifying sample carries a weight of 0.45. A gap over 15 seconds breaks the series. |
 | `+settled[medium]` | After a hot start at medium load, AI Cooling checks the stable part of the window in Automatic mode. Only a qualified sample increases the training count. |
 | `+burst[medium]` / `+burst[high]` | In Automatic mode, at least three readings over 20 seconds can capture a short change in CPU load. This updates the transient model at most once per 30 seconds. Only steady observations count toward the direct training threshold. |
 
@@ -245,6 +248,8 @@ Bazą jest krzywa `custom1(T)`. Regulator może nakładać ograniczony trim, ale
 
 W trybie automatycznym profil Zbalansowany zwiększa PWM o maksymalnie 2 p.p. na standardowej krzywej i na aktywnej siatce AI z rozdzielczością 1%. Przy celu 49°C pełna korekta działa od 49,5°C do 51°C i zanika przy 52°C. Gdy temperatura blisko celu jest stabilna, sterownik odczekuje jeden cykl przed obniżeniem PWM o 1 p.p. tuż po wzroście. Zwiększenie obrotów i chłodzenie awaryjne zachowują priorytet. Zapisana siatka pozostaje bez zmian.
 
+W pobliżu celu profil Zbalansowany może ograniczyć spadek PWM z 3–4 do 2 p.p. na cykl. Na precyzyjnej krzywej 1% z punktem odniesienia 43% wpis `balanced_lift=1pp` oznacza tymczasowe zwiększenie PWM o 1 p.p. Sterownik może je włączyć, gdy przez co najmniej 90 z ostatnich 180 sekund temperatura przekraczała cel, a korekta osiągała górny limit. Dodatkowa korekta ustępuje przy schładzaniu. Zapisana krzywa i limity bezpieczeństwa pozostają bez zmian.
+
 ### 6. AI Cooling
 
 AI działa lokalnie i nie wysyła modelu do usług zewnętrznych. Uczenie wykorzystuje próbki jakościowe przypisane do bucketów obciążenia `idle`, `low`, `medium`, `high`. Model może pracować w trybie Learning lub ograniczonym Assist.
@@ -258,6 +263,7 @@ Na karcie kafelek **AI Cooling** rozwija pełną diagnostykę: dojrzałość buc
 | `Cooling Sample` | Porównaj obroty przy podobnym PWM i mocy. Aplikacja zapisuje dostępne odczyty co około dwie minuty. 0 RPM oznacza zmierzony postój, a `na` brak wiarygodnego odczytu. |
 | `Adaptive Curve Observe` | Podziel `trim_at_limit` przez `window`. Na przykład 900 s z 1800 s oznacza, że korekta osiągała górny limit przez połowę czasu. Wentylator może wtedy pracować poniżej 100% PWM. |
 | `+temp` po `+qual` | Przy średnim i wysokim obciążeniu `W` oznacza blokadę przez średnią temperaturę, `I` przez odczyt chwilowy, a `WI` przez oba warunki. Pola `w` i `i` podają odchylenia od celu w °C ze znakiem. |
+| `+plateau[medium]` | W trybie automatycznym AI może uczyć się już po 30 sekundach stabilnego średniego obciążenia z co najmniej czterech odczytów. Pierwsza tak zakwalifikowana próbka ma wagę 0,45. Przerwa powyżej 15 sekund przerywa serię. |
 | `+settled[medium]` | Po początkowym wzroście temperatury przy średnim obciążeniu AI Cooling sprawdza stabilną część pomiarów w trybie automatycznym. Licznik nauki rośnie dopiero po zakwalifikowaniu próbki. |
 | `+burst[medium]` / `+burst[high]` | W trybie automatycznym co najmniej trzy odczyty z 20 sekund mogą potwierdzić krótką zmianę obciążenia CPU. Model reakcji na zmiany aktualizuje się najwyżej raz na 30 sekund. Do progu nauki bezpośredniej liczą się wyłącznie stabilne obserwacje. |
 

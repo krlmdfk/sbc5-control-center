@@ -276,6 +276,45 @@ def _temp_window_stats(clean: list[list[float]]) -> tuple[float, float, float, f
     return slope, temp_range, span, mean_temp, len(clean)
 
 
+def _medium_plateau(model: dict[str, Any], context: str | None, now: float,
+                    sample_epoch: Any, raw_load: float, error: float, pwm: int) -> float:
+    """Measure an uninterrupted near-target plateau on private telemetry.
+
+    The normal timer starts only after the history window is ready. Allow
+    the first 30 s training tick to use that history if every point has
+    met these stricter conditions. Never join separate workload bursts.
+    """
+    key = "medium_plateau"
+    stamp = _num(sample_epoch, -1)
+    if (not context or not 0 <= now - stamp <= 17 or stamp <= 0
+            or not WORKLOAD_LOW_MAX <= raw_load < WORKLOAD_MEDIUM_MAX
+            or not abs(error) <= 2.0):
+        model.pop(key, None)
+        return 0.0
+    state = model.get(key)
+    if (not isinstance(state, dict) or state.get("context") != context
+            or not 0 < now - _num(state.get("last"), -1) <= 15
+            or stamp < _num(state.get("stamp"), -1)):
+        state = {}
+    values = (("load", raw_load, 6), ("error", error, 0.75), ("pwm", pwm, 3))
+    for field, value, limit in values:
+        lo, hi = "min_" + field, "max_" + field
+        state[lo] = min(value, _num(state.get(lo), value))
+        state[hi] = max(value, _num(state.get(hi), value))
+        if state[hi] - state[lo] > limit:
+            model.pop(key, None)
+            return 0.0
+    if not state.get("context"):
+        state.update(context=context, start=now, first_stamp=stamp)
+    state.update(last=now, stamp=stamp, count=min(4, int(_num(state.get("count"))) + 1))
+    model[key] = state
+    span = now - _num(state.get("start"), now)
+    if (state["count"] < 4 or stamp - _num(state.get("first_stamp"), stamp) < 15
+            or not 30 <= span < 45):
+        return 0.0
+    return span
+
+
 def _settled_medium_window(model: dict[str, Any], target: float, now: float,
                            context: str | None) -> tuple[float, float, float, float, int] | None:
     """Recognize a steady interval following a hot entry into medium load.
@@ -1099,6 +1138,7 @@ def step(args: argparse.Namespace) -> int:
         model["qualification_temp_history"] = []
         model["qualification_pwm_history"] = []
         model.pop("medium_entry", None)
+        model.pop("medium_plateau", None)
     qualification_limits = _qualification_limits(workload, deadband)
     slope, temp_window_range, temp_window_span, temp_window_mean, temp_window_points = _update_temp_stability(model, temp, now)
 
@@ -1150,6 +1190,13 @@ def step(args: argparse.Namespace) -> int:
             and not any(flag in controller_action for flag in ("safety", "critical", "emergency"))):
         medium_context = f"{target}|{mode}"
     settled = _settled_medium_window(model, target, now, medium_context)
+    plateau = _medium_plateau(
+        model, medium_context, now,
+        telemetry.get("sample_epoch") if args.require_private_telemetry and
+        not any(token in controller_action.lower() for token in
+                ("fast", "safety", "critical", "emergency", "fan_fault", "sensor_invalid")) else None,
+        raw_load, error, current,
+    )
     use_settled = (settled is not None and workload_stable and window_ready
                    and pwm_window_span >= 20 and pwm_window_range <= QUALIFY_GOLD_PWM_RANGE_MAX
                    and not (near_target and slope_stable and temp_range_stable))
@@ -1194,6 +1241,16 @@ def step(args: argparse.Namespace) -> int:
         stable_since = 0.0
         stable_streak = 0
     stable_seconds = max(0.0, now - stable_since) if stable_since > 0 else 0.0
+    # Keep the normal sample cadence, full-window gates and confidence
+    # threshold. This path is never a gold sample or a transient sample.
+    use_plateau = (observation_added and stable_candidate and not use_settled
+                   and plateau > 0 and stable_seconds < float(qualification_limits["stable_seconds_required"])
+                   and abs(slope) <= QUALIFY_GOLD_SLOPE_MAX and temp_window_range <= 0.75
+                   and pwm_window_range <= 3 and abs(window_error) <= 2.0)
+    if use_plateau:
+        stable_since = now - plateau
+        stable_seconds = plateau
+        gold_candidate = False
     b["stable_streak"] = stable_streak
     b["stable_since_epoch"] = stable_since
     qualified = observation_added and stable_candidate and stable_seconds >= float(qualification_limits["stable_seconds_required"])
@@ -1363,7 +1420,8 @@ def step(args: argparse.Namespace) -> int:
         "qualified_sample": qualified,
         "qualification_state": "qualified" if qualified else ("stabilizing" if stable_candidate else "rejected"),
         "qualification_reason": rejection_reason,
-        "qualification_window_source": "settled_medium" if use_settled else "full",
+        "qualification_window_source": ("medium_plateau" if use_plateau else
+                                        "settled_medium" if use_settled else "full"),
         "qualification_window_mean_c": round(train_mean, 2),
         "qualification_slope_c_per_min": round(train_slope, 2),
         # 3.3.7: expose the exact simultaneous gates, without changing training.

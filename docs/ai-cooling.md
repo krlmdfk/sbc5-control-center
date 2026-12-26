@@ -13,13 +13,21 @@ The configured `custom1(T)` fan curve remains the control base. Adaptive PWM can
 
 In Automatic → Balanced, the 1% controller adds up to 2 percentage points of PWM on both the standard curve and a valid AI grid. With a 49°C target it adds the full 2 points at 49.5–51°C and returns to the original curve at 52°C. Near the target, a one-point drop immediately after a rise waits one cycle if temperatures are steady. Increases and emergency cooling keep their priority. The stored grid stays unchanged.
 
+Near the target, Balanced can reduce a 3–4 point PWM drop to 2 points per cycle. On the precise 1% curve with a 43% anchor, `balanced_lift=1pp` adds one temporary point when the fan has reached the positive trim limit on the warm side for at least 90 of the last 180 seconds. The extra point drops out as the temperature falls. The saved curve and safety limits stay unchanged.
+
 W trybie automatycznym profil Zbalansowany zwiększa PWM o maksymalnie 2 p.p. na standardowej krzywej i na aktywnej siatce AI z rozdzielczością 1%. Przy celu 49°C pełna korekta działa od 49,5°C do 51°C i zanika przy 52°C. Gdy temperatura blisko celu jest stabilna, sterownik odczekuje jeden cykl przed obniżeniem PWM o 1 p.p. tuż po wzroście. Zwiększenie obrotów i chłodzenie awaryjne zachowują priorytet. Zapisana siatka pozostaje bez zmian.
+
+W pobliżu celu profil Zbalansowany może ograniczyć spadek PWM z 3–4 do 2 p.p. na cykl. Na precyzyjnej krzywej 1% z punktem odniesienia 43% wpis `balanced_lift=1pp` oznacza tymczasowe zwiększenie PWM o 1 p.p. Sterownik może je włączyć, gdy przez co najmniej 90 z ostatnich 180 sekund temperatura przekraczała cel, a korekta osiągała górny limit. Dodatkowa korekta ustępuje przy schładzaniu. Zapisana krzywa i limity bezpieczeństwa pozostają bez zmian.
 
 ## AI Cooling
 
 The local AI layer can learn from qualified thermal observations and workload buckets, expose confidence and prediction history, and assist cooling within a limited correction range.
 
 ### Medium load / Średnie obciążenie
+
+**EN** `+plateau[medium]` In Automatic mode, AI can learn from four or more readings across 30 seconds of stable medium load. The first qualifying sample carries a weight of 0.45. A gap over 15 seconds breaks the series. Temperature must stay within 2°C of the target with a spread of at most 0.75°C. PWM can vary by up to 3 percentage points and CPU load by up to 6. The training schedule stays unchanged.
+
+**PL** `+plateau[medium]` W trybie automatycznym AI może uczyć się już po 30 sekundach stabilnego średniego obciążenia z co najmniej czterech odczytów. Pierwsza tak zakwalifikowana próbka ma wagę 0,45. Przerwa powyżej 15 sekund przerywa serię. Temperatura musi utrzymać się w granicach ±2°C od celu przy rozrzucie do 0,75°C. Rozrzut PWM może wynieść do 3 p.p., a obciążenia CPU do 6 p.p. Harmonogram uczenia pozostaje bez zmian.
 
 **EN** In Automatic mode, `+settled[medium]` means a hot start was followed by at least three readings within ±2°C of the target over at least 20 seconds. The spread must stay within 1°C, the absolute trend within 0.6°C/min and the PWM range within 5 percentage points. Gaps over 15 seconds break continuity. Another 20 seconds of stability and the usual 30-second sampling schedule still apply. The forecast keeps the full history.
 

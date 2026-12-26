@@ -240,7 +240,7 @@ def _seed_from_v4(target_state: dict[str, Any], model: dict[str, Any], target_ke
 
 def _observation_weight(status: dict[str, Any]) -> float:
     if bool(status.get("qualified_sample")):
-        if status.get("qualification_window_source") == "settled_medium":
+        if status.get("qualification_window_source") in ("settled_medium", "medium_plateau"):
             return 0.45  # Same weight as the direct quasi-steady learner.
         return 1.0
     if not bool(status.get("training_sample_due")):
@@ -271,7 +271,7 @@ def _candidate_pwm(status: dict[str, Any]) -> float:
     mean_temp = _num(status.get("temperature_window_mean_c"), _num(status.get("temperature_c"), target))
     window_error = mean_temp - target
     slope = _num(status.get("temperature_slope_c_per_min"), 0.0)
-    if status.get("qualification_window_source") == "settled_medium":
+    if status.get("qualification_window_source") in ("settled_medium", "medium_plateau"):
         # A forecast made over the full minute still includes the hot entry.
         # Use the same settled measurements as the direct estimator.
         error = _num(status.get("qualification_window_mean_c"), target) - target
