@@ -1,0 +1,25 @@
+name: SBC5 3.3.16 preflight request
+on:
+  push:
+    branches: ['dispatch/3.3.16-stable']
+    paths: ['.github/workflows/request-3-3-16.yml']
+permissions:
+  actions: write
+  contents: read
+concurrency: sbc5-request-3316
+jobs:
+  dispatch:
+    if: github.repository == 'krlmdfk/sbc5-control-center' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check approved source and request the existing release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/krlmdfk/sbc5-control-center/git/ref/heads/main --jq .object.sha)" = "e3b46ee96bbf8a3e4ba84273543bb56337ab406b"
+          test "$(gh api repos/krlmdfk/sbc5-control-center/git/matching-refs/tags/3.3.16 --jq length)" = 0
+          gh api --method POST repos/krlmdfk/sbc5-control-center/actions/workflows/release.yml/dispatches --input - <<'JSON'
+          {"ref":"main","inputs":{"version":"3.3.16","release_date":"2026-12-27","restart_required":"home_assistant","summary_en":"SBC5 batches PMIC calculations and reduces AI disk writes. Sensors can start without waiting for GitHub. Local update ZIPs now include the integration’s download counter module.","summary_pl":"SBC5 oblicza moc linii zasilania PMIC w jednej operacji i ogranicza zapisy AI na dysku. Czujniki uruchamiają się bez czekania na GitHub. Lokalny ZIP zawiera teraz moduł liczników pobrań integracji.","dry_run":"true","hardware_verified":"true","release_channel":"stable","field_test_acknowledged":"false"}}
+          JSON
