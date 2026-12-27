@@ -1,4 +1,4 @@
-name: SBC5 3.3.16 preflight request
+name: SBC5 3.3.16 stable request
 on:
   push:
     branches: ['dispatch/3.3.16-stable']
@@ -20,6 +20,13 @@ jobs:
           set -euo pipefail
           test "$(gh api repos/krlmdfk/sbc5-control-center/git/ref/heads/main --jq .object.sha)" = "e3b46ee96bbf8a3e4ba84273543bb56337ab406b"
           test "$(gh api repos/krlmdfk/sbc5-control-center/git/matching-refs/tags/3.3.16 --jq length)" = 0
+          test "$(gh api repos/krlmdfk/sbc5-control-center/actions/runs/52070946277 --jq '.head_sha + " " + .conclusion')" = "e3b46ee96bbf8a3e4ba84273543bb56337ab406b success"
+          gh run download 52070946277 --repo krlmdfk/sbc5-control-center --name sbc5-3.3.16-preflight
+          sha256sum -c SBC5_UPDATE_3.3.16.zip.sha256
+          echo '9761443b92334e35f2427fb8190a95f1f9ad081d142d57a638a8b33689f6d9b5  RELEASE_NOTES.md' | sha256sum -c -
+          unzip -tq SBC5_UPDATE_3.3.16.zip
+          unzip -p SBC5_UPDATE_3.3.16.zip update-manifest.json > manifest.json
+          echo '09957a78ac12805886d91bc4a0e7a76a48d55aa99338c21e6ecbfa9283832921  manifest.json' | sha256sum -c -
           gh api --method POST repos/krlmdfk/sbc5-control-center/actions/workflows/release.yml/dispatches --input - <<'JSON'
-          {"ref":"main","inputs":{"version":"3.3.16","release_date":"2026-12-27","restart_required":"home_assistant","summary_en":"SBC5 batches PMIC calculations and reduces AI disk writes. Sensors can start without waiting for GitHub. Local update ZIPs now include the integration’s download counter module.","summary_pl":"SBC5 oblicza moc linii zasilania PMIC w jednej operacji i ogranicza zapisy AI na dysku. Czujniki uruchamiają się bez czekania na GitHub. Lokalny ZIP zawiera teraz moduł liczników pobrań integracji.","dry_run":"true","hardware_verified":"true","release_channel":"stable","field_test_acknowledged":"false"}}
+          {"ref":"main","inputs":{"version":"3.3.16","release_date":"2026-12-27","restart_required":"home_assistant","summary_en":"SBC5 batches PMIC calculations and reduces AI disk writes. Sensors can start without waiting for GitHub. Local update ZIPs now include the integration’s download counter module.","summary_pl":"SBC5 oblicza moc linii zasilania PMIC w jednej operacji i ogranicza zapisy AI na dysku. Czujniki uruchamiają się bez czekania na GitHub. Lokalny ZIP zawiera teraz moduł liczników pobrań integracji.","dry_run":"false","hardware_verified":"true","release_channel":"stable","field_test_acknowledged":"false"}}
           JSON
